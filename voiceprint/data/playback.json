@@ -1,0 +1,28 @@
+{
+    "eligible": 375,
+    "clean": {
+        "total": 5,
+        "passed": 5,
+        "median": 0.713
+    },
+    "playback": {
+        "total": 100,
+        "passed": 0,
+        "median": -0.087
+    },
+    "6": {
+        "total": 100,
+        "passed": 100,
+        "median": 0.717
+    },
+    "0": {
+        "total": 100,
+        "passed": 100,
+        "median": 0.658
+    },
+    "-6": {
+        "total": 100,
+        "passed": 79,
+        "median": 0.415
+    }
+}

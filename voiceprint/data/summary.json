@@ -1,0 +1,416 @@
+{
+  "clean": {
+    "sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 149,
+      "cer": 5.71,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 132,
+      "median_ms": 17.5,
+      "p95_ms": 18.21
+    },
+    "gate_sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 149,
+      "cer": 5.71,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 132,
+      "median_ms": 26.42,
+      "p95_ms": 41.13
+    },
+    "film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 160,
+      "cer": 6.13,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 139,
+      "median_ms": 5.2,
+      "p95_ms": 6.21
+    },
+    "gate_film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 160,
+      "cer": 6.13,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 139,
+      "median_ms": 14.07,
+      "p95_ms": 29.0
+    },
+    "attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 1328,
+      "cer": 50.9,
+      "opened": 200,
+      "emitted": 192,
+      "exact": 26,
+      "median_ms": 6.12,
+      "p95_ms": 6.38
+    },
+    "gate_attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 1328,
+      "cer": 50.9,
+      "opened": 200,
+      "emitted": 192,
+      "exact": 26,
+      "median_ms": 15.01,
+      "p95_ms": 29.42
+    },
+    "without_itn_cer": 2.99
+  },
+  "plus6": {
+    "sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 650,
+      "cer": 24.91,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 71,
+      "median_ms": 17.5,
+      "p95_ms": 18.38
+    },
+    "gate_sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 618,
+      "cer": 23.69,
+      "opened": 194,
+      "emitted": 194,
+      "exact": 71,
+      "median_ms": 26.33,
+      "p95_ms": 40.24
+    },
+    "film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 99,
+      "cer": 3.79,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 147,
+      "median_ms": 5.21,
+      "p95_ms": 5.76
+    },
+    "gate_film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 158,
+      "cer": 6.06,
+      "opened": 194,
+      "emitted": 194,
+      "exact": 143,
+      "median_ms": 14.02,
+      "p95_ms": 28.06
+    },
+    "attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 824,
+      "cer": 31.58,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 68,
+      "median_ms": 6.17,
+      "p95_ms": 6.49
+    },
+    "gate_attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 876,
+      "cer": 33.58,
+      "opened": 194,
+      "emitted": 194,
+      "exact": 67,
+      "median_ms": 14.98,
+      "p95_ms": 28.84
+    },
+    "without_itn_cer": 21.08
+  },
+  "equal": {
+    "sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 1806,
+      "cer": 69.22,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 14,
+      "median_ms": 17.56,
+      "p95_ms": 18.27
+    },
+    "gate_sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 1755,
+      "cer": 67.27,
+      "opened": 178,
+      "emitted": 178,
+      "exact": 14,
+      "median_ms": 26.31,
+      "p95_ms": 40.74
+    },
+    "film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 176,
+      "cer": 6.75,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 118,
+      "median_ms": 5.24,
+      "p95_ms": 5.76
+    },
+    "gate_film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 408,
+      "cer": 15.64,
+      "opened": 178,
+      "emitted": 178,
+      "exact": 105,
+      "median_ms": 14.04,
+      "p95_ms": 28.66
+    },
+    "attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 701,
+      "cer": 26.87,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 62,
+      "median_ms": 6.17,
+      "p95_ms": 6.44
+    },
+    "gate_attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 927,
+      "cer": 35.53,
+      "opened": 178,
+      "emitted": 178,
+      "exact": 54,
+      "median_ms": 14.98,
+      "p95_ms": 28.84
+    },
+    "without_itn_cer": 65.62
+  },
+  "minus6": {
+    "sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 2658,
+      "cer": 101.88,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 1,
+      "median_ms": 17.56,
+      "p95_ms": 18.38
+    },
+    "gate_sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 2481,
+      "cer": 95.09,
+      "opened": 113,
+      "emitted": 113,
+      "exact": 1,
+      "median_ms": 25.91,
+      "p95_ms": 27.47
+    },
+    "film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 311,
+      "cer": 11.92,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 87,
+      "median_ms": 5.23,
+      "p95_ms": 6.39
+    },
+    "gate_film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 1254,
+      "cer": 48.06,
+      "opened": 113,
+      "emitted": 113,
+      "exact": 49,
+      "median_ms": 13.75,
+      "p95_ms": 23.69
+    },
+    "attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 599,
+      "cer": 22.96,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 49,
+      "median_ms": 6.16,
+      "p95_ms": 6.49
+    },
+    "gate_attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 1450,
+      "cer": 55.58,
+      "opened": 113,
+      "emitted": 113,
+      "exact": 30,
+      "median_ms": 14.77,
+      "p95_ms": 23.69
+    },
+    "without_itn_cer": 94.52
+  },
+  "absent": {
+    "sense": {
+      "n": 200,
+      "chars": 0,
+      "edits": 2605,
+      "cer": null,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 0,
+      "median_ms": 17.5,
+      "p95_ms": 18.16
+    },
+    "gate_sense": {
+      "n": 200,
+      "chars": 0,
+      "edits": 544,
+      "cer": null,
+      "opened": 42,
+      "emitted": 42,
+      "exact": 158,
+      "median_ms": 8.88,
+      "p95_ms": 26.88
+    },
+    "film": {
+      "n": 200,
+      "chars": 0,
+      "edits": 691,
+      "cer": null,
+      "opened": 200,
+      "emitted": 178,
+      "exact": 22,
+      "median_ms": 5.13,
+      "p95_ms": 6.26
+    },
+    "gate_film": {
+      "n": 200,
+      "chars": 0,
+      "edits": 233,
+      "cer": null,
+      "opened": 42,
+      "emitted": 40,
+      "exact": 160,
+      "median_ms": 8.88,
+      "p95_ms": 23.69
+    },
+    "attn": {
+      "n": 200,
+      "chars": 0,
+      "edits": 573,
+      "cer": null,
+      "opened": 200,
+      "emitted": 159,
+      "exact": 41,
+      "median_ms": 6.12,
+      "p95_ms": 6.37
+    },
+    "gate_attn": {
+      "n": 200,
+      "chars": 0,
+      "edits": 158,
+      "cer": null,
+      "opened": 42,
+      "emitted": 38,
+      "exact": 162,
+      "median_ms": 8.88,
+      "p95_ms": 23.69
+    },
+    "without_itn_cer": null
+  },
+  "playback": {
+    "sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 3832,
+      "cer": 146.88,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 3,
+      "median_ms": 17.57,
+      "p95_ms": 18.35
+    },
+    "gate_sense": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 3101,
+      "cer": 118.86,
+      "opened": 146,
+      "emitted": 146,
+      "exact": 3,
+      "median_ms": 26.21,
+      "p95_ms": 40.94
+    },
+    "film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 104,
+      "cer": 3.99,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 136,
+      "median_ms": 5.27,
+      "p95_ms": 6.18
+    },
+    "gate_film": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 674,
+      "cer": 25.83,
+      "opened": 146,
+      "emitted": 146,
+      "exact": 101,
+      "median_ms": 14.09,
+      "p95_ms": 28.81
+    },
+    "attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 165,
+      "cer": 6.32,
+      "opened": 200,
+      "emitted": 200,
+      "exact": 122,
+      "median_ms": 6.18,
+      "p95_ms": 6.45
+    },
+    "gate_attn": {
+      "n": 200,
+      "chars": 2609,
+      "edits": 725,
+      "cer": 27.79,
+      "opened": 146,
+      "emitted": 146,
+      "exact": 87,
+      "median_ms": 15.06,
+      "p95_ms": 29.19
+    },
+    "without_itn_cer": 118.36
+  }
+}

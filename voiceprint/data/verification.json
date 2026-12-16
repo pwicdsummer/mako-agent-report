@@ -1,0 +1,54 @@
+{
+  "trials": [
+    {
+      "threshold": 0.3,
+      "false_accept": 903,
+      "false_reject": 0,
+      "impostor_pairs": 3800,
+      "genuine_pairs": 200,
+      "equal_missed": 22
+    },
+    {
+      "threshold": 0.5,
+      "false_accept": 24,
+      "false_reject": 0,
+      "impostor_pairs": 3800,
+      "genuine_pairs": 200,
+      "equal_missed": 84
+    },
+    {
+      "threshold": 0.58,
+      "false_accept": 0,
+      "false_reject": 0,
+      "impostor_pairs": 3800,
+      "genuine_pairs": 200,
+      "equal_missed": 114
+    }
+  ],
+  "repeat": [
+    {
+      "threshold": 0.3,
+      "false_accept": 821,
+      "false_reject": 0,
+      "impostor_pairs": 3800,
+      "genuine_pairs": 200,
+      "equal_missed": 20
+    },
+    {
+      "threshold": 0.5,
+      "false_accept": 26,
+      "false_reject": 0,
+      "impostor_pairs": 3800,
+      "genuine_pairs": 200,
+      "equal_missed": 79
+    },
+    {
+      "threshold": 0.58,
+      "false_accept": 2,
+      "false_reject": 0,
+      "impostor_pairs": 3800,
+      "genuine_pairs": 200,
+      "equal_missed": 110
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f7f2">
+<meta name="description" content="从两次真实串音出发，复盘 CAM++ 声纹验证，再用中文双人混音比较串联识别和两种目标说话人语音识别模型。附可试听混音、阈值实验、逐条数据与代码。">
+<title>两个人同时说话，声纹能认出谁？｜人工智能导论 · 声纹识别</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="data/report.js"></script>
+<script defer src="report.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#case">跳至正文</a>
+<header class="mast">
+  <div class="wrap head">
+    <a class="brand" href="#top"><img src="assets/mark.svg" width="33" height="33" alt="">声纹识别</a>
+    <nav aria-label="报告目录" id="nav">
+      <a href="#case">现场记录</a><a href="#principle">识别原理</a><a href="#practice">改进实测</a><a href="#models">架构对照</a><a href="#conclusion">结论</a>
+    </nav>
+    <a class="material" href="#methods">实验资料 <span aria-hidden="true">↘</span></a>
+    <button class="menu" aria-label="展开目录" aria-controls="nav" aria-expanded="false"><i></i><i></i></button>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+<main>
+  <div class="wrap hero">
+    <div class="intro">
+      <div class="eyebrow"><i></i> 人工智能导论 <span> / </span> 期末研究报告</div>
+      <h1>两个人同时说话，<br>声纹能认出<em>谁</em>？</h1>
+      <p>一句“晚上好”，语音助手却接连回了六次。我们复盘了 CAM++ 怎样验证说话人，又给三套系统出了同一道题——只写下指定那个人的话。</p>
+      <div class="hero-tools">
+        <button class="play main-play" data-audio="mix"><span class="play-mark"></span><span class="play-name">试听双人混音</span></button>
+        <a href="#demo">查看转写对照 <span>↓</span></a>
+      </div>
+      <div role="status" class="audio-status"></div>
+    </div>
+    <div class="art"><img src="assets/voices.webp" fetchpriority="high" width="1536" height="1024" alt="两位说话者分别发出墨色与陶红色的声波，在中间彼此交织。"></div>
+  </div>
+  <noscript>请开启 JavaScript 使用试听和交互图表。正文、结果表与下载链接仍可阅读。</noscript>
+  <article class="wrap paper">
+    <section id="case">
+      <aside><b>01</b><span>现场记录</span></aside>
+      <div class="content">
+        <h2>“只有晚上好是我说的。”</h2>
+        <p>5 月 6 日傍晚，语音助手 Mako 在 23 秒内收到了六条输入，每条都回了话。第一条把“晚”听成了“摆”，后面的五条更奇怪。使用者随后澄清，自己只说过一句问候，其他声音来自旁人。当晚，同样的事又发生了一次。</p>
+        <figure class="record inset">
+          <figcaption><span>两次被本人纠正的对话</span><small>2026.05.06</small></figcaption>
+          <div class="track"><div><strong>傍晚</strong>6 条输入</div><div class="timeplot" data-offsets="0,14,15,18,22,23" role="img" aria-label="傍晚，记录写入时刻为第 0、14、15、18、22 和 23 秒"></div></div>
+          <div class="track"><div><strong>夜间</strong>4 条输入</div><div class="timeplot" data-offsets="0,11,14,17" role="img" aria-label="夜间，记录写入时刻为第 0、11、14 和 17 秒"></div></div>
+          <div class="legend"><span><i></i>本人确认的问候</span><span><i></i>本人否认的输入</span></div>
+        </figure>
+        <p class="note">横轴从各组首条写入开始计时。两例按本人事后纠正选取。查阅的 5,926 条对话没有统一标明键盘或语音来源，也没有保存所有被拦下的请求，因而无法从中估算线上误接率。</p>
+        <p>“晚”变成“摆”是转写错误，把旁人的话算到本人头上则是归属错误。5 月 7 日加上身份验证后，又出现另一个问题：有时本人说“你好”也过不了关。5 月 10 日的反馈是干扰有所缓解，仍有杂音。<strong>让旁人进不来，和让本人说得进去，是两个需要同时衡量的目标。</strong></p>
+      </div>
+    </section>
+    <section id="principle">
+      <aside><b>02</b><span>识别原理</span></aside>
+      <div class="content">
+        <h2>把一个人的声音变成 192 个数</h2>
+        <p>我们用的是一对一的<strong>说话人验证</strong>。先用一段 33.436 秒的录音注册本人。以后每当麦克风收到一句话，系统就比较这句话和注册录音有多像。它只需回答“是不是同一个人”，不用从人群里找名字。</p>
+        <figure class="pipeline">
+          <div class="stage"><svg viewBox="0 0 96 48" id="wave" aria-hidden="true"></svg><b>切出一句话</b><span>Silero VAD</span></div>
+          <div class="stage"><svg viewBox="0 0 96 48" id="vector" aria-hidden="true"></svg><b>提取声纹</b><span>CAM++</span></div>
+          <div class="stage"><svg viewBox="0 0 96 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 42 66 5m-8 0 8 0-2 8M17 42l65-9m-6-4 6 4-5 6"/><path d="M39 25Q44 32 44 38" stroke="#b44e2c" stroke-width="2.4"/></g></svg><b>核对身份</b><span>余弦 ≥ 0.30</span></div>
+          <div class="stage"><svg viewBox="0 0 96 48" aria-hidden="true"><path d="M17 10h62M17 24h46M17 38h30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M55 38h11" stroke="#b44e2c" stroke-width="3.5" stroke-linecap="round"/></svg><b>转写原音</b><span>SenseVoiceSmall</span></div>
+        </figure>
+        <p>桌面端以 16 kHz 单声道采样，每 32 毫秒检测一次语音活动，静音满 300 毫秒后结束一段。声纹模块就绪时，短于半秒的片段直接丢弃。其余片段通过验证后，才交给自动语音识别模型（ASR）。<a href="#ref-sense">[2]</a></p>
+        <details>
+          <summary>CAM++ 怎样提取声纹、计算相似度？</summary>
+          <p>模型将语音分帧，每帧变成 80 个频带的能量特征。二维卷积提取局部时频模式，密集连接的时延神经网络把相邻帧联系起来。上下文感知掩码结合局部片段和整句信息，给有助于区分说话人的特征更高权重。最后汇总时间维度上的均值和标准差，映射成 192 维向量。<a href="#ref-cam">[1]</a></p>
+          <div class="formula">cos(θ) = (x · r) / (‖x‖ ‖r‖)</div>
+          <p>把本次向量 <i>x</i> 和注册向量 <i>r</i> 分别除以自身长度，再求点积。方向越接近，分数越高。0.30 是项目的实际阈值，不能读成“有 30% 概率是本人”。用模型附带的三条录音复算，同人两句为 0.694，异人两句为 −0.084。这只是计算示例。</p>
+        </details>
+        <figure class="inset threshold" id="threshold">
+          <figcaption><span>如果把声纹门槛提高呢？</span><button class="reset" id="reset">恢复 0.30 ↺</button></figcaption>
+          <div class="threshold-controls"><label for="cut">余弦阈值 <output for="cut" id="cut-value">0.30</output></label><input id="cut" type="range" min="-0.20" max="1" step="0.01" value="0.30"></div>
+          <div class="scores" id="scores"></div>
+          <div class="score-key"><span>每行 200 次验证，点越靠右，声音越像注册人</span><span>虚线右侧放行</span></div>
+          <p class="reading" id="reading" aria-live="polite"></p>
+        </figure>
+        <p class="note">图中使用下文 AISHELL-1 实验的实测分数。拖动滑块，只重算放行结果，模型不重新训练。</p>
+        <details>
+          <summary>在单人录音上几乎不出错的阈值，遇到混音会怎样？</summary>
+          <p>我们又把 200 条单人录音分别与 20 份注册模板比较。每句有 1 个本人和 19 个旁人，共 200 次同人比对、3,800 次异人比对。异人通过的比例叫误接率，本人被挡下的比例叫误拒率。</p>
+          <p>先在首轮单人录音上每隔 0.01 试一个阈值，使两种错误率的平均值最低，并列时取较低阈值。得到的 0.58 在首轮两类错误均为零。固定这个值再用第二批新句子测试，200 次同人比对全通过，3,800 次异人比对仅误接 2 次。</p>
+          <p>可是同一阈值在第二批 200 次等强混音里挡下了 110 次。<strong>在干净语音上挑出的好阈值，会漏掉一半以上的混合发言。</strong> 两批录音仍来自相同的 20 个人，不能当成通用的推荐阈值。<a href="data/verification.json">核对统计</a></p>
+        </details>
+        <p>通过后，程序交给 ASR 的仍是<strong>整段原音</strong>。CAM++ 的掩码在模型内部给特征加权，没有从录音里剥掉另一个人的声音。提高阈值会让更多整句消失，却无法只删掉一句话里的背景人声。</p>
+      </div>
+    </section>
+    <section id="practice">
+      <aside><b>03</b><span>改进实测</span></aside>
+      <div class="content">
+        <h2>在日常使用里，哪些改动有效？</h2>
+        <p>项目留下了对话反馈和系统合成的回复，没有保存那两次串音的原始麦克风音轨。我们把使用者当时的反馈与今天能复测的结果分开记录。</p>
+        <h3>程序读不到注册模板</h3>
+        <p>8 月，使用者发现系统又收进了其他声音。桌面端读不到注册模板时，会绕过验证，直接调用转写。8 月 15 日修正保存路径、在使用环境里重录并重新提取声纹后，使用者反馈相似度提高了。旧模板与分数没有留存，无法单独判断重录贡献了多少。</p>
+        <h3>背景声也会让系统一直等</h3>
+        <p>对话中，助手有时会停下来等使用者继续说。7 月的反馈指出，只要出现声音就延长等待，旁人说话也会拖住对话。现在，持续说话约 3 秒时先核对一次声纹，只有通过才重置计时，句末再单独验证整段。</p>
+        <figure class="replay">
+          <figcaption>把 662 个真实合成回复文件送回桌面监听器</figcaption>
+          <table>
+            <thead><tr><th>观察的动作</th><th>对照条件</th><th>启用验证后</th></tr></thead>
+            <tbody>
+              <tr><th>重置等待计时器<small>持续说话约 3 秒</small></th><td><strong>377</strong> 次<small>只看语音时长</small></td><td><strong>0</strong> 次<small>加声纹快检</small></td></tr>
+              <tr><th>调用转写模块<small>每个语音段结束时</small></th><td><strong>1,849</strong> 次<small>注册模板缺失</small></td><td><strong>0</strong> 次<small>正常加载模板</small></td></tr>
+            </tbody>
+          </table>
+        </figure>
+        <p class="note">离线回放共 74 分钟。模拟等待一直开启，302 个文件中有 377 段达到快检时长。整段测试中，37 段过短，另 1,812 段相似度均低于 0.30。用计数器代替 ASR，统计调用次数。这里没有经过房间和麦克风，也没有测量历史误发消息数。</p>
+        <h3>第一句话要等将近十秒</h3>
+        <p>9 月 22 日，使用者又报告每次第一次开口都要等近十秒。原来启动时只加载了 ASR 权重，CAM++ 的加载和首次推理仍压在第一句话上。10 月 12 日起，程序启动时先用注册录音的前 5 秒跑通两个模型，丢弃转写，再连接聊天窗口。</p>
+        <div class="timing"><div><b>10.17 <small>秒</small></b><span>首次 ASR 推理</span></div><i>→</i><div><b>19.80 <small>毫秒</small></b><span>同一段再次转写</span></div><div><b>37 <small>毫秒</small></b><span>预热后验证加转写</span></div></div>
+        <p class="note">RTX 5070 Ti 单次桌面实测。启动预热总计 17.491 秒，等待成本移到了打开程序时。以上结果不含录音、静音检测或对话生成时间。</p>
+        <div class="pull"><p>把系统回复单独播放，声纹验证能挡住它。<br>如果本人也在说话呢？</p></div>
+        <p>我们用注册录音前 5 秒重新建立临时模板，取后面互不重叠的 5 段各 5 秒，与 100 条不同的系统回复混合。只放回复，<strong>0 / 100</strong> 通过。把两路声音调到等强，<strong>100 / 100</strong> 通过。把回复再抬高 6 dB，仍有 <strong>79 / 100</strong> 通过。</p>
+        <p>本人确实在混音中，放行是合理的。问题是，放行后另一条声音也跟了进来。这里的本人片段出自同一次录音，又被重复使用。要检验转写究竟留下了谁的话，需要另找有逐字标注的录音。</p>
+      </div>
+    </section>
+    <section id="models">
+      <aside><b>04</b><span>架构对照</span></aside>
+      <div class="content">
+        <h2>换一个位置使用声纹</h2>
+        <p>同一段混音，今天要听甲，明天要听乙。原来的 ASR 无从知道我们选了谁。能不能让模型在写下每个字时都参考目标说话人的声音？这就是<strong>目标说话人语音识别</strong>（TS-ASR）尝试解决的问题。</p>
+        <div class="models">
+          <div><span>A</span><h3>先验证，再转写<small>CAM++ → SenseVoiceSmall</small></h3><p>现用方案。声纹只决定整段录音能否通过。放行之后，识别器只接收波形。</p></div>
+          <div><span>B</span><h3>让声纹参与转写<small>CAM++ · FiLM</small></h3><p>注册时仍提取 192 维声纹。识别时用它调整网络每一层的语音特征，告诉模型要关注哪一个人。</p></div>
+          <div><span>C</span><h3>直接参考注册录音<small>交叉注意力 · Cross-attention</small></h3><p>不单独提取一个声纹向量。模型把当前混音与注册语音的逐帧特征对照，再输出目标文字。</p></div>
+        </div>
+        <p class="note">B、C 采用 Unified-TS-ASR 的两套公开中文权重，只提供注册语音，不提示答案文字。A 和 B 的 CAM++ 共 937 个状态张量逐项相同。识别网络及训练方式也有变化，因此比较的是整套方案。<a href="#ref-ts">[3]</a></p>
+        <figure class="inset demo" id="demo">
+          <figcaption><span>听同一段混音，指定不同的人</span><small id="demo-id"></small></figcaption>
+          <div class="player">
+            <button class="play circle" aria-label="播放双人混音" data-audio="mix"><span class="play-mark"></span></button>
+            <div class="seek"><svg id="sound" viewBox="0 0 600 58" preserveAspectRatio="none" aria-hidden="true"></svg><input id="scrub" type="range" step="0.01" value="0" min="0" max="6" aria-label="混音播放位置"></div>
+            <output id="stamp"></output>
+          </div>
+          <div class="switch-line"><span>指定说话人</span><div class="switch" id="person"><button aria-pressed="true" data-person="0">听甲</button><button aria-pressed="false" data-person="1">听乙</button></div><button id="solo" class="play" data-audio="a"><span class="play-mark"></span><span class="play-name">单听甲的原音</span></button></div>
+          <dl id="words" aria-live="polite"></dl>
+          <div class="audio-status" role="status"></div>
+          <p class="reading" id="interpretation"></p>
+        </figure>
+        <p class="note">试听使用公开的 AISHELL-1 普通话语料。选取一对便于观察差异的等强混音，切换时展示已实测的输出，原音来自混合前的独立音轨。页面不调用麦克风。这一例不能替代下方完整比较。</p>
+        <h3>换成 100 对说话样本，结论还成立吗？</h3>
+        <p>我们从 AISHELL-1 测试集选出 20 人，每人留一条注册语音，另取 10 句，共配成 100 对。每对分别指定甲和乙为目标。等强时两次用同一波形，强弱不同时再对调两人的音量。每种强度各有 200 次识别。另测本人独说、只有旁人、以及本人和项目合成回复同时发声三种情形。<a href="#ref-corpus">[4]</a></p>
+        <figure class="inset compare">
+          <figcaption><span id="plot-name">目标字错率</span><small>越低越好 ↓</small></figcaption>
+          <div class="choices" id="scene" role="group" aria-label="选择声音环境">
+            <button data-scene="clean">本人独说</button><button data-scene="plus6">本人较响</button><button data-scene="equal" aria-pressed="true">两人等强</button><button data-scene="minus6">旁人较响</button><button data-scene="playback">混入回复</button><button data-scene="absent">只有旁人</button>
+          </div>
+          <div class="bars" id="bars"></div>
+          <p class="reading" id="observation" aria-live="polite"></p>
+        </figure>
+        <p class="note">字错率（CER）＝替换、删除、插入的字数之和 ÷ 目标原文字数。整句拒绝按整句漏字计，额外混入的字也计错，结果可能超过 100%。只有旁人说话时没有目标文字，改看输出非空文字的比例。</p>
+        <div class="matrix" id="all-results">
+          <table>
+            <caption>三种方案的识别结果</caption>
+            <thead><tr><th>测试条件</th><th>A　先验证</th><th>B　声纹调制</th><th>C　交叉注意力</th></tr></thead>
+            <tbody>
+              <tr><th>本人独说</th><td class="low">5.71%</td><td>6.13%</td><td>50.90%</td></tr>
+              <tr><th>本人强 6 dB</th><td>23.69%</td><td class="low">3.79%</td><td>31.58%</td></tr>
+              <tr><th>两人等强</th><td>67.27%</td><td class="low">6.75%</td><td>26.87%</td></tr>
+              <tr><th>旁人强 6 dB</th><td>95.09%</td><td class="low">11.92%</td><td>22.96%</td></tr>
+              <tr><th>混入系统回复</th><td>118.86%</td><td class="low">3.99%</td><td>6.32%</td></tr>
+              <tr><th>旁人独说时出字</th><td class="low">42 / 200</td><td>178 / 200</td><td>159 / 200</td></tr>
+            </tbody>
+          </table>
+          <p class="note">前五行是字错率，每行参考文本合计 2,609 字。最后一行是只有旁人时的非空输出次数。表中 A 固定使用项目阈值 0.30，不随上方滑块改变。</p>
+        </div>
+        <div id="findings">
+          <h3>指定另一个人，输出会跟着变吗？</h3>
+          <p>在 100 对等强混音中，有 78 对无论指定谁，A 都放行。换了注册人，A 仍写出一模一样的文字。B 在 100 对里都改变了答案，其中 30 对能把两个人的话都写得一字不差。<strong>答案会变，说明模型用到了注册信息。两句都对，才说明它确实选对了人。</strong></p>
+          <p>如果只提高 A 的阈值，从 0.30 调到 0.50，旁人独说时的放行次数从 42 降到 2。代价是两人等强时，含有本人声音的 200 段里有 84 段被整句丢弃。</p>
+          <h3>本人没开口，模型还会写字吗？</h3>
+          <p>两人等强时，B 的推理耗时中位数为 5.24 毫秒。但目标缺席时，它在 200 次里有 178 次仍写出了文字。A、B、C 在这些非空输出中的长度中位数分别是 13、3、2 字。哪怕只写了一个字也算一次，不代表发出了一条完整消息。</p>
+          <div class="matrix">
+            <table>
+              <caption>保留声纹验证，会换回什么？</caption>
+              <thead><tr><th>观察指标</th><th>A</th><th>B</th><th>C</th><th>验证后用 B</th></tr></thead>
+              <tbody>
+                <tr><th>等强字错率</th><td>67.27%</td><td>6.75%</td><td>26.87%</td><td>15.64%</td></tr>
+                <tr><th>中位数 <small class="unit">ms</small></th><td>26.31</td><td>5.24</td><td>6.17</td><td>14.04</td></tr>
+                <tr><th>P95 <small class="unit">ms</small></th><td>40.74</td><td>5.76</td><td>6.44</td><td>28.66</td></tr>
+                <tr><th>旁人出字次数</th><td>42</td><td>178</td><td>159</td><td>40</td></tr>
+              </tbody>
+            </table>
+            <p class="note">耗时取自等强混音的 200 次热态推理，计入被拒绝的任务。最后一列用同一批测量结果重算，验证通过才计 B 的输出与耗时，未上线。最后一行另用旁人独说的 200 次任务。</p>
+          </div>
+          <p>给 B 加回验证后，只有旁人时出字的次数从 178 降到 40。代价也很具体。两人等强时，验证挡住的 22 句里，有 13 句原本能由 B 完整写对。</p>
+          <p class="note">这里的旁人是真人朗读，前面的回放测试用的是项目合成语音。两次实验的注册人、语种、录音通道与分段方式也不同，不能把差异都归给某一个因素。</p>
+          <details>
+            <summary>换一批句子，或改变数字写法，结果会翻转吗？</summary>
+            <p>首轮完成后，我们排除了用过的 220 条录音，从同样的 20 位说话人中重新抽取注册句和测试句，共复测 1,000 次。两人等强时，A、B、C 的字错率依次为 66.08%、6.68%、24.09%。只有旁人时，分别有 44、169、154 次输出。这个取舍能在新句子上复现，尚未在新说话人群体上验证。<a href="data/summary2.json">复测汇总</a></p>
+            <p>ASR 会把中文数字改写成阿拉伯数字，逐字比较可能把同义写法算错。关闭这种格式化后，首轮 A 的独说字错率从 5.71% 降至 2.99%，等强混音从 67.27% 降至 65.62%。它会影响具体数值，仍解释不了混音下的主要差距。</p>
+          </details>
+        </div>
+        <details class="protocol">
+          <summary>展开抽样、混音、计分与计时细节</summary>
+          <p>种子 20261216。按说话人排序，从 3 至 6 秒且标注全为汉字的句子中抽取，注册句取前 5 秒。测试句与注册句不重叠。每轮把 20 位说话人打乱，两两配对，共 10 轮。每轮每人换一句话，重复出现的说话人不算新人。</p>
+          <p>两轨从文件起点对齐，短轨尾端补零。以整段能量之比配置目标相对干扰的信干比 +6、0、−6 dB，最后统一缩放至峰值 0.9。未模拟混响、扬声器传输或走路时的风声。回复混音从项目中 301 条时长符合要求的合成音频中抽取 200 条，均为 0 dB。</p>
+          <p>以参考文本总字数为分母，按 Unicode NFKC 规范化，去除标签、空格与标点，保留文字和数字。A 用项目的自动语种和数字格式化设置，另测关闭格式化的敏感性。拒绝样本也独立跑了一次转写以便调整阈值重算，拒绝时不计这段转写耗时。</p>
+          <p>RTX 5070 Ti，单条串行处理，注册特征预先缓存，先打乱任务，用前 12 组预热，再测量全部任务。计时从内存波形到模型输出，包含特征计算与解码，在 GPU 操作前后同步。串联耗时为各执行阶段之和。P95 表示约 95% 的任务在该时间内完成。未计采集、静音检测、网络、模型加载或生成回复的时间。</p>
+        </details>
+      </div>
+    </section>
+    <section id="conclusion">
+      <aside><b>05</b><span>结论</span></aside>
+      <div class="content" id="verdict">
+        <h2>声纹该在什么时候起作用？</h2>
+        <p>一开始，我们把问题理解成“别把旁人的话发出去”。用声纹核对身份、在等待时先做快检、正确加载注册模板，都解决了这件事的一部分。可一旦两个人说在一起，一次整句判断就不够了。</p>
+        <div class="pull"><p>“该不该听”要验证身份。<br>“该写谁的话”要让身份参与转写。</p></div>
+        <p><strong>对于有人声重叠、本人按住说话的中文输入，我们会优先试用 B。</strong> 两人等强时，它把字错率从 67.27% 降至 6.75%，热态推理也更快。安静独说时，现用 A 的字错率略低，替换的理由并不充分。</p>
+        <p><strong>对于一直开着的麦克风，我们不会直接换成 B。</strong> 下一轮应优先验证能同时判断“本人是否在场”和转写目标语音的模型。训练和测试都需要包含本人缺席的录音，尤其是近处旁人、系统外放和走路时的风声。验收时分别统计每小时误发次数、本人漏句率、目标字错率和句末等待时间。</p>
+        <p class="note">本次没有改动在用的语音助手。合成混音可控制谁在说什么，无法完整代表真实房间、远场设备或自然抢话。模型 B 和 C 的结论仅针对所测中文权重与输入条件。</p>
+      </div>
+    </section>
+    <section id="methods">
+      <aside><b>附</b><span>实验资料</span></aside>
+      <div class="content">
+        <h2>数据、代码与出处</h2>
+        <p>可以用逐条数据复算表格，也可以用自己的注册语音和测试音频重做验证。公开材料只含汇总记录、评测数值、实验代码及公开语料示例。私人录音、声纹向量、合成回复原音和完整对话均保留在本地。</p>
+        <div class="downloads">
+          <a href="data/trials.csv" download>逐条测量数据 <small>CSV ↓</small></a>
+          <a href="data/summary.json" download>分场景统计 <small>JSON ↓</small></a>
+          <a href="data/experiments.zip" download>复现实验包 <small>ZIP ↓</small></a>
+          <a href="https://github.com/pwicdsummer/mako-agent-report/tree/main/voiceprint/methods">实验说明与代码 <small>GitHub ↗</small></a>
+        </div>
+        <ol class="sources">
+          <li id="ref-cam"><a href="https://arxiv.org/abs/2303.00332">Wang 等 · CAM++：上下文感知掩码与说话人验证</a> <span>2023</span></li>
+          <li id="ref-sense"><a href="https://github.com/FunAudioLLM/SenseVoice">SenseVoiceSmall · 多语种语音识别模型与推理代码</a></li>
+          <li id="ref-ts"><a href="https://arxiv.org/abs/2609.33853">Mei 等 · Unified Target-Speaker ASR</a> <span>2026 预印本</span> · <a href="https://huggingface.co/YuCeong-May/Unified-TS-ASR">模型权重</a> · <a href="https://github.com/YuCeong-May/Unified-TS-ASR">源码</a></li>
+          <li id="ref-corpus"><a href="https://openslr.org/33/">Bu 等 · AISHELL-1 普通话语料</a> <span>2017</span> · <a href="https://huggingface.co/datasets/OmniEvalKit/omnievalkit-dataset/viewer/aishell1_test/test">测试集镜像</a> · <a href="assets/NOTICE.txt">音频与字体许可</a></li>
+        </ol>
+        <p class="note">项目材料包括桌面监听与注册代码、10 月 12 日启动测试记录、4 月 28 日至 12 月 16 日的对话记录，以及本次在这台电脑上的复测。<a href="data/field-summary.json">对话统计</a> · <a href="data/desktop-summary.json">桌面回放</a> · <a href="data/playback.json">注册录音混合测试</a></p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap"><span>人工智能导论　/　2026.12.16</span><button id="print">打印报告</button><a href="#top">回到顶部 ↑</a></footer>
+</body>
+</html>

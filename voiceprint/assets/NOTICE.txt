@@ -1,0 +1,23 @@
+试听录音和数据来源
+
+AISHELL-1 (SLR33), Beijing Shell Shell Technology Co., Ltd.
+Hui Bu, Jiayu Du, Xingyu Na, Bengu Wu, Hao Zheng. AISHELL-1: An Open-Source Mandarin Speech Corpus and A Speech Recognition Baseline. O-COCOSDA 2017.
+https://openslr.org/33/  ·  Apache License 2.0, see Apache-2.0.txt
+The test utterances and reference transcripts were accessed via the OmniEvalKit test mirror.
+https://huggingface.co/datasets/OmniEvalKit/omnievalkit-dataset/tree/main/aishell1_test
+
+a.wav derives from BAC009S0916W0127 and b.wav from BAC009S0770W0316.
+These listening copies have been peak-normalized. mix.wav combines the two originals with
+equal total energy, aligned starts, zero padding and peak normalization, quantized to 16-bit PCM.
+The recognition experiment used the float32 mixture before export to PCM.
+Reference texts and inference results for this pair are shown in the page.
+All three files are modified for this report. No project participant audio is distributed.
+
+字体来源
+
+Noto Serif SC and Noto Sans SC, subset for this page.
+https://github.com/google/fonts/tree/main/ofl/notoserifsc
+https://github.com/google/fonts/tree/main/ofl/notosanssc
+See NotoSerifSC-LICENSE.txt and NotoSansSC-LICENSE.txt under SIL Open Font License 1.1.
+
+卷首插图为本报告用 OpenAI ImageGen 生成的概念插画，不代表语料中的真实说话人。

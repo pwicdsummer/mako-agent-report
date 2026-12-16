@@ -1,0 +1,201 @@
+{
+  "versions": {
+    "silero-vad": "6.2.1",
+    "modelscope": "1.40.1",
+    "numpy": "2.4.6",
+    "torch": "2.14.0",
+    "torchaudio": "2.11.0"
+  },
+  "threshold": 0.3,
+  "quick_samples": 48640,
+  "enrollment_sanity_check": {
+    "asr_calls_missing_template": 1,
+    "asr_calls_ready": 1,
+    "files": 1,
+    "seconds": 33.436,
+    "files_with_VAD_start": 1,
+    "files_with_quick_check": 1,
+    "files_with_wait_signal": 1,
+    "files_with_final_pass": 1,
+    "VAD_segments": 1,
+    "quick": {
+      "bin_edges": [
+        -1.0,
+        -0.15,
+        -0.12,
+        -0.09,
+        -0.06,
+        -0.03,
+        0.0,
+        0.03,
+        0.06,
+        0.09,
+        0.12,
+        0.15,
+        0.3,
+        1.0
+      ],
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "checked": 1,
+      "accepted": 1,
+      "quantiles_min_q1_q2_q3_max": [
+        0.82569,
+        0.82569,
+        0.82569,
+        0.82569,
+        0.82569
+      ]
+    },
+    "final": {
+      "bin_edges": [
+        -1.0,
+        -0.15,
+        -0.12,
+        -0.09,
+        -0.06,
+        -0.03,
+        0.0,
+        0.03,
+        0.06,
+        0.09,
+        0.12,
+        0.15,
+        0.3,
+        1.0
+      ],
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "checked": 1,
+      "accepted": 1,
+      "quantiles_min_q1_q2_q3_max": [
+        0.99811,
+        0.99811,
+        0.99811,
+        0.99811,
+        0.99811
+      ]
+    }
+  },
+  "tts": {
+    "asr_calls_missing_template": 1849,
+    "asr_calls_ready": 0,
+    "files": 662,
+    "seconds": 4439.14,
+    "files_with_VAD_start": 662,
+    "files_with_quick_check": 302,
+    "files_with_wait_signal": 0,
+    "files_with_final_pass": 0,
+    "VAD_segments": 1849,
+    "quick": {
+      "bin_edges": [
+        -1.0,
+        -0.15,
+        -0.12,
+        -0.09,
+        -0.06,
+        -0.03,
+        0.0,
+        0.03,
+        0.06,
+        0.09,
+        0.12,
+        0.15,
+        0.3,
+        1.0
+      ],
+      "counts": [
+        0,
+        0,
+        3,
+        16,
+        103,
+        166,
+        78,
+        10,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checked": 377,
+      "accepted": 0,
+      "quantiles_min_q1_q2_q3_max": [
+        -0.09864,
+        -0.0349,
+        -0.01764,
+        -0.00168,
+        0.08214
+      ]
+    },
+    "final": {
+      "bin_edges": [
+        -1.0,
+        -0.15,
+        -0.12,
+        -0.09,
+        -0.06,
+        -0.03,
+        0.0,
+        0.03,
+        0.06,
+        0.09,
+        0.12,
+        0.15,
+        0.3,
+        1.0
+      ],
+      "counts": [
+        0,
+        4,
+        32,
+        204,
+        575,
+        618,
+        299,
+        76,
+        3,
+        0,
+        1,
+        0,
+        0
+      ],
+      "checked": 1812,
+      "accepted": 0,
+      "quantiles_min_q1_q2_q3_max": [
+        -0.14746,
+        -0.04567,
+        -0.02548,
+        -0.00399,
+        0.12972
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+Arch Linux, Python 3.11.16, RTX 5070 Ti
+Measured environment, not a pip lockfile
+torch 2.14.0
+torchaudio 2.11.0
+torchvision 0.29.0
+soundfile 0.14.0
+pyarrow 25.0.1
+transformers 5.17.0
+datasets 5.0.1
+modelscope 1.40.1
+funasr 1.4.16
+numpy 2.4.6
+PyYAML 6.0.3
+simplejson 4.1.2
+sortedcontainers 2.4.0
+soxr 1.1.0
+addict 2.4.0
+silero-vad 6.2.1
+librosa 0.11.0
+sentencepiece 0.2.2
+rapidfuzz 3.14.6
+scipy 1.17.1
+yacs 0.1.8
+
+SHA256
+3388cf5fd3493c9ac9c69851d8e7a8badcfb4f3dc631020c4961371646d5ada8  cam/campplus_cn_common.bin
+833ca2dcfdf8ec91bd4f31cfac36d6124e0c459074d5e909aec9cabe6204a3ea  sense/model.pt
+fbafec7a3a6d41ca6e2b7ff75620616bcd36ea53e7806fa031bd280599c649e6  aishell.parquet

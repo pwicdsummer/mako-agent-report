@@ -1,0 +1,43 @@
+{
+  "date_range": [
+    "2026-04-28",
+    "2026-12-16"
+  ],
+  "days_with_records": 164,
+  "total_records": 5926,
+  "source": {
+    "unspecified": 4870,
+    "remote_brain": 1056
+  },
+  "empty_responses": 34,
+  "input_channel_field_present": 0,
+  "two_user_reported_episodes": [
+    {
+      "log_offsets_seconds": [
+        0,
+        14,
+        15,
+        18,
+        22,
+        23
+      ],
+      "nonempty_responses": 6,
+      "feedback_offsets_seconds": [
+        80
+      ]
+    },
+    {
+      "log_offsets_seconds": [
+        0,
+        11,
+        14,
+        17
+      ],
+      "nonempty_responses": 4,
+      "feedback_offsets_seconds": [
+        57,
+        90
+      ]
+    }
+  ]
+}

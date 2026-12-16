@@ -32,3 +32,11 @@
 - 数值自检：`node mlp/verify.cjs`；PyTorch 复现：`python mlp/downloads/xor_torch.py`。
 
 准确率均指四个 XOR 训练样本的拟合效果，不包含独立测试集。
+
+## 人工智能导论期末作业 · 声纹识别
+
+[两个人同时说话，声纹能认出谁？](https://pwicdsummer.github.io/mako-agent-report/voiceprint/)
+
+从真实的语音输入纠错记录出发，用 662 条项目合成回复复测声纹验证，再用两轮共 2,200 次任务比较 CAM++ 串联转写与两种目标说话人语音识别方案。网页支持试听公开混音、指定说话人、调整阈值与切换干扰条件。
+
+[实验说明与代码](voiceprint/methods/) · [实验包](voiceprint/data/experiments.zip) · [公开试听素材来源](voiceprint/assets/NOTICE.txt)
