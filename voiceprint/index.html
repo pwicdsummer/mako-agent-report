@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f8f7f2">
-<meta name="description" content="从两次真实串音出发，复盘 CAM++ 声纹验证，再用中文双人混音比较串联识别和两种目标说话人语音识别模型。附可试听混音、阈值实验、逐条数据与代码。">
+<meta name="description" content="从两次真实串音出发，在中文混音和项目录音上实测声纹引导转写、语音分离与身份复核。试听分离前后，按人核对字错率、旁人出字率和延迟。">
 <title>两个人同时说话，声纹能认出谁？｜人工智能导论 · 声纹识别</title>
 <link rel="icon" href="assets/mark.svg">
-<link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script defer src="data/report.js"></script>
-<script defer src="report.js"></script>
+<link rel="preload" href="assets/serif.woff2?v=1217" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1217">
+<script defer src="data/report.js?v=1217"></script>
+<script defer src="report.js?v=1217"></script>
 </head>
 <body id="top">
 <a class="skip" href="#case">跳至正文</a>
@@ -18,7 +18,7 @@
   <div class="wrap head">
     <a class="brand" href="#top"><img src="assets/mark.svg" width="33" height="33" alt="">声纹识别</a>
     <nav aria-label="报告目录" id="nav">
-      <a href="#case">现场记录</a><a href="#principle">识别原理</a><a href="#practice">改进实测</a><a href="#models">架构对照</a><a href="#conclusion">结论</a>
+      <a href="#case">现场记录</a><a href="#principle">识别原理</a><a href="#practice">工程改进</a><a href="#models">架构对照</a><a href="#improvement">新方案</a><a href="#project">项目复测</a>
     </nav>
     <a class="material" href="#methods">实验资料 <span aria-hidden="true">↘</span></a>
     <button class="menu" aria-label="展开目录" aria-controls="nav" aria-expanded="false"><i></i><i></i></button>
@@ -30,10 +30,10 @@
     <div class="intro">
       <div class="eyebrow"><i></i> 人工智能导论 <span> / </span> 期末研究报告</div>
       <h1>两个人同时说话，<br>声纹能认出<em>谁</em>？</h1>
-      <p>一句“晚上好”，语音助手却接连回了六次。我们复盘了 CAM++ 怎样验证说话人，又给三套系统出了同一道题——只写下指定那个人的话。</p>
+      <p>一句“晚上好”，语音助手却接连回了六次。我们让声纹参与转写，只在拿不准时分离复核。中文等强混音的字错率从 <a class="hero-result" href="#improvement">68.73% 降到 7.29%</a>。换回项目录音，<a class="hero-result" href="#project">先分离更合适</a>。</p>
       <div class="hero-tools">
         <button class="play main-play" data-audio="mix"><span class="play-mark"></span><span class="play-name">试听双人混音</span></button>
-        <a href="#demo">查看转写对照 <span>↓</span></a>
+        <a href="#improvement">查看改进实测 <span>↓</span></a>
       </div>
       <div role="status" class="audio-status"></div>
     </div>
@@ -53,7 +53,7 @@
           <div class="legend"><span><i></i>本人确认的问候</span><span><i></i>本人否认的输入</span></div>
         </figure>
         <p class="note">横轴从各组首条写入开始计时。两例按本人事后纠正选取。查阅的 5,926 条对话没有统一标明键盘或语音来源，也没有保存所有被拦下的请求，因而无法从中估算线上误接率。</p>
-        <p>“晚”变成“摆”是转写错误，把旁人的话算到本人头上则是归属错误。5 月 7 日加上身份验证后，又出现另一个问题：有时本人说“你好”也过不了关。5 月 10 日的反馈是干扰有所缓解，仍有杂音。<strong>让旁人进不来，和让本人说得进去，是两个需要同时衡量的目标。</strong></p>
+        <p>“晚”变成“摆”是转写错误，把旁人的话算到本人头上则是归属错误。5 月 7 日加上身份验证后，有时本人说“你好”也过不了关。5 月 10 日的反馈是干扰有所缓解，仍有杂音。<strong>让旁人进不来，和让本人说得进去，是两个需要同时衡量的目标。</strong></p>
       </div>
     </section>
     <section id="principle">
@@ -92,7 +92,7 @@
       </div>
     </section>
     <section id="practice">
-      <aside><b>03</b><span>改进实测</span></aside>
+      <aside><b>03</b><span>工程改进</span></aside>
       <div class="content">
         <h2>在日常使用里，哪些改动有效？</h2>
         <p>项目留下了对话反馈和系统合成的回复，没有保存那两次串音的原始麦克风音轨。我们把使用者当时的反馈与今天能复测的结果分开记录。</p>
@@ -187,7 +187,7 @@
                 <tr><th>旁人出字次数</th><td>42</td><td>178</td><td>159</td><td>40</td></tr>
               </tbody>
             </table>
-            <p class="note">耗时取自等强混音的 200 次热态推理，计入被拒绝的任务。最后一列用同一批测量结果重算，验证通过才计 B 的输出与耗时，未上线。最后一行另用旁人独说的 200 次任务。</p>
+            <p class="note">耗时取自等强混音的 200 次热态推理，计入被拒绝的任务。最后一列用首轮分阶段结果重算，验证通过才计 B 的输出与耗时。第 05 节将它作为单独流程实际运行。最后一行另用旁人独说的 200 次任务。</p>
           </div>
           <p>给 B 加回验证后，只有旁人时出字的次数从 178 降到 40。代价也很具体。两人等强时，验证挡住的 22 句里，有 13 句原本能由 B 完整写对。</p>
           <p class="note">这里的旁人是真人朗读，前面的回放测试用的是项目合成语音。两次实验的注册人、语种、录音通道与分段方式也不同，不能把差异都归给某一个因素。</p>
@@ -206,39 +206,178 @@
         </details>
       </div>
     </section>
+    <section id="improvement">
+      <aside><b>05</b><span>新方案</span></aside>
+      <div class="content">
+        <h2>能写对本人的话，也能在他缺席时沉默吗？</h2>
+        <p>先验证有一个两难。两人抢话时，整段声音可能谁也不像。放宽门槛能救回本人的话，却更容易放进旁人。我们换了顺序，<strong>先让声纹引导模型写出一句候选，再判断本人究竟有没有开口。遇到拿不准的录音，就分开两路声音，分别验一次。</strong></p>
+        <div class="matrix" id="primary">
+          <table>
+            <caption>固定规则，换上新录音再测一次</caption>
+            <thead><tr><th>每项 200 次</th><th>原系统</th><th>只换转写模型</th><th>新方案</th></tr></thead>
+            <tbody>
+              <tr><th>等强混音字错率</th><td>68.73%</td><td>12.88%</td><td class="low">7.29%</td></tr>
+              <tr><th>整句完全正确</th><td>11 句</td><td>113 句</td><td class="low">124 句</td></tr>
+              <tr><th>单旁人出字</th><td>56 次</td><td>52 次</td><td class="low">0 次</td></tr>
+              <tr><th>双旁人出字</th><td>36 次</td><td>36 次</td><td class="low">3 次</td></tr>
+              <tr><th>等强中位耗时</th><td>28.50 ms</td><td class="low">13.83 ms</td><td>14.56 ms</td></tr>
+              <tr><th>等强 P95 耗时</th><td>30.32 ms</td><td class="low">14.72 ms</td><td>202.08 ms</td></tr>
+            </tbody>
+          </table>
+          <p class="note">原系统是 A。只换转写模型指保留 0.30 的整句验证，通过后用 B。三列都实际运行。确认轮共 1,800 个任务，表中等强混音的参考文本合计 2,757 字。旁人出字指没有本人声音却输出了文字，哪怕只有一个字也计一次。</p>
+        </div>
+        <h3>哪些改动真正起了作用？</h3>
+        <p><strong>第一步，把声纹交给识别器。</strong> 单是把 SenseVoiceSmall 换成 B，就让等强混音中的编辑错误从 1,895 处降到 355 处。这解释了大部分字错率改善。可是只有旁人时，系统仍经常出字。</p>
+        <p><strong>第二步，训练一个判断本人是否开口的分类器。</strong> 我们用识别器内部的特征和它对文字的判断做预测。最初的版本在探索轮把单旁人出字从 55 次压到 9 次。换成两个旁人一起说话，反而从 41 次升到 106 次。只看识别器内部的信息还不够。</p>
+        <p><strong>第三步，让 CAM++ 再听一次。</strong> 我们把分类器的判断和整段声纹相似度结合起来。把握大时直接保留文字或丢弃。拿不准时用 MossFormer2 把混音拆成两轨，任一轨匹配本人才保留原候选。分离只用于确认身份，识别器只写一次。<a href="#ref-moss">[5]</a></p>
+        <p>确认轮的 200 段等强混音里，128 段直接通过，72 段需要复核，其中 68 段通过。<strong>复核这一步拉长了等待时间。</strong> 走这条路径的整次推理中位数为 176.51 毫秒。旁人比本人响 6 dB 时，有 154 段需要复核，整体中位数也升到了 162.92 毫秒。</p>
+        <details>
+          <summary>分类器怎样训练？为什么不把阈值直接调高？</summary>
+          <p>从 AISHELL-1 的 20 人中取 10 人拟合，另外 10 人用于探索和确认。训练共 3,200 个任务，其中 1,200 个没有本人。冻结语音模型，用 256 维时间均值、256 维标准差和 16 个解码统计量，训练一个逻辑回归分类器。再用第二个逻辑回归合并它的分数、声纹原始余弦和去掉训练集平均方向后的余弦。</p>
+          <p>候选为空时不出字。否则，融合分数低于 −2.5 就丢弃，达到 3 就保留。两者之间触发分离，取两路余弦中较高的一个，至少 0.58 才通过。上下界参考探索轮分布，0.58 沿用第 02 节的单人试验。确认轮开始后不再改动。</p>
+          <p>如果直接拿 0.58 卡住原始混音，按确认轮分数重算，单旁人和双旁人出字都能降到零，但 200 段等强混音只剩 87 段输出，字错率达 54.26%。先分离再验证，能在拦住旁人的同时多留下本人的话。此项重算未纳入下方检验。</p>
+        </details>
+        <figure class="inset routes-figure">
+          <figcaption><span id="pair-title">等强混音字错率</span><small>每人 20 次 · 越低越好</small></figcaption>
+          <div class="choices" role="group" aria-label="按人核对三项结果">
+            <button data-endpoint="equal" aria-pressed="true">两人等强</button>
+            <button data-endpoint="absent">单旁人</button>
+            <button data-endpoint="double">双旁人</button>
+          </div>
+          <div class="pair-base"><span>与新方案比较</span><div class="switch" role="group" aria-label="选择对照方法"><button data-baseline="0" aria-pressed="true">原系统</button><button data-baseline="1">只换转写模型</button></div></div>
+          <div class="pair-table" id="pair-table"></div>
+          <p id="pair-text" class="reading" aria-live="polite"></p>
+        </figure>
+        <p class="note">按公开语料的注册人编号排序。10 人在等强混音上都优于原系统。按人配对估计，字错率降低 61.44 个百分点，95% 自举区间为 49.80 至 72.31 个百分点，校正后 p = 0.0117。只有 10 人，干扰者也有复用，结果仅说明这批录音上的差异。</p>
+        <details>
+          <summary>全部场景、消融对照与显著性检验</summary>
+          <div class="matrix">
+            <table>
+              <caption>确认轮每种场景各 200 次</caption>
+              <thead><tr><th>条件</th><th>原系统</th><th>只换模型</th><th>不分离*</th><th>新方案</th></tr></thead>
+              <tbody>
+                <tr><th>本人独说</th><td>6.17%</td><td>5.30%</td><td>5.30%</td><td>5.30%</td></tr>
+                <tr><th>本人强 6 dB</th><td>24.23%</td><td>3.23%</td><td>2.87%</td><td>3.23%</td></tr>
+                <tr><th>两人等强</th><td>68.73%</td><td>12.88%</td><td>9.94%</td><td>7.29%</td></tr>
+                <tr><th>旁人强 6 dB</th><td>97.46%</td><td>41.10%</td><td>35.51%</td><td>16.61%</td></tr>
+                <tr><th>混入回复</th><td>112.15%</td><td>16.50%</td><td>4.72%</td><td>4.46%</td></tr>
+                <tr><th>单旁人出字</th><td>56</td><td>52</td><td>8</td><td>0</td></tr>
+                <tr><th>双旁人出字</th><td>36</td><td>36</td><td>41</td><td>3</td></tr>
+                <tr><th>本人短段出字</th><td>198</td><td>198</td><td>198</td><td>196</td></tr>
+                <tr><th>旁人短段出字</th><td>40</td><td>22</td><td>7</td><td>2</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>前五行是字错率，后四行是出字次数。短段截取录音正中 1.5 秒，不能保证都是完整词句。* 不分离时直接用融合分数判断，阈值 0.9 取自训练部分。双旁人出字从 41 次降到 3 次，剩下 3 次都是高分直接放行。算法仍可能自信地认错人。</p>
+          <p>两轮各使用 610 条新的公开原音，含 10 条注册音、200 条目标句与两组各 200 条干扰句。排除第 04 节的 440 条录音，探索轮与确认轮也不重复用句。两轮复用同一组 10 人和 200 条项目合成回复。仅本次训练的分类器按人划分，不能排除外部预训练使用过这些人。</p>
+          <p>每轮先预热 16 组，逐条打乱路径顺序，使用同一块 RTX 5070 Ti。按注册人整组重抽 20,000 次估计逐项区间，再枚举 1,024 种组内交换，做双侧配对检验。三项指标与两个对照共六次比较，统一用 Holm 法校正。</p>
+          <p>依次看等强字错率、单旁人出字率、双旁人出字率。相对原系统，三项校正后 p 值分别为 0.0117、0.0117、0.0234。相对只换转写模型，分别为 0.0469、0.0117、0.0234。后一个对照的字错率优势为 5.59 个百分点，8 人改善、1 人持平、1 人变差。<a href="data/paired.json">配对统计</a> · <a href="data/routes.json">逐人结果</a></p>
+        </details>
+      </div>
+    </section>
+    <section id="project">
+      <aside><b>06</b><span>项目复测</span></aside>
+      <div class="content">
+        <h2>回到自己的录音，结论变了</h2>
+        <p>把第 03 节的 100 组混音重新送进去，上一节的新方案每次都有输出，却<strong>没有一次</strong>与它自己单听本人时写出的文字完全一致。更值得警惕的是，单听 5 段本人录音，原识别器合计写了 120 个字符，中文目标识别器只写了 24 个。我们没有人工逐字稿，无法仅凭长度判对错。<a href="data/field-eval.json">六种路径的原始统计</a></p>
+        <p>这次我们把分离提前到转写之前。<strong>先拆开声音，CAM++ 选人，SenseVoiceSmall 只转写选中的一轨。</strong> 如果两轨与本人的相似度都低于 0.58，就保持沉默。这条路径不依赖上一节的分类器，也不要求更换项目的识别器。</p>
+        <figure class="inset track-demo">
+          <figcaption><span>分离后还能听见谁？</span><small>第 18 组 · 0 dB</small></figcaption>
+          <div class="track-list">
+            <button class="play" data-audio="mix"><span class="play-mark"></span><span class="play-name">试听双人混音</span></button>
+            <button class="play" data-audio="track-a"><span class="play-mark"></span><span class="play-name">试听分离后的甲</span></button>
+            <button class="play" data-audio="track-b"><span class="play-mark"></span><span class="play-name">试听分离后的乙</span></button>
+          </div>
+          <dl>
+            <dt>甲 · 0.708</dt><dd>这不是这个时代的不公平</dd>
+            <dt>乙 · 0.750</dt><dd>国产服务器厂商迎来利好</dd>
+          </dl>
+          <p class="reading">两条音轨都来自对同一份混音的分离。数字是各自与注册音的声纹余弦。原识别器分别写对了这两句。可以回到<a href="#demo">前面的试听</a>，对比混合前的原始录音。</p>
+          <div class="audio-status" role="status"></div>
+        </figure>
+        <p class="note">试听来自公开中文语料。下面的表格使用项目本人的录音与系统合成回复，只公布统计量。</p>
+        <h3>同一个人说同一句话，混入回复后变了几个字？</h3>
+        <p>我们把原系统单听本人时输出的文字固定下来，检查加进系统回复之后，转写离这份文字有多远。第一批 100 组里，完整保留原转写的有 1 组，先用 MossFormer2 分离后有 39 组。我们又用速度更快的 TDANet 分离，保留了 23 组。接着保留相同的 5 段本人语音，换上 100 条新回复复测。<a href="#ref-tda">[6]</a></p>
+        <figure class="replay" id="field-results">
+          <figcaption>更换干扰音后的 100 组项目回放</figcaption>
+          <table>
+            <thead><tr><th>转写前的处理</th><th>原系统</th><th>TDANet</th><th>MossFormer2</th></tr></thead>
+            <tbody>
+              <tr><th>字符改动比例 ↓</th><td>89.33%</td><td>11.29%</td><td>7.50%</td></tr>
+              <tr><th>原样保留 ↑</th><td>0 句</td><td>21 句</td><td>37 句</td></tr>
+              <tr><th>混音未出字 ↓</th><td>0 句</td><td>2 句</td><td>2 句</td></tr>
+              <tr><th>声轨还原度 ↑<small>SI-SDR 中位数</small></th><td>约 0 dB</td><td>16.81 dB</td><td>21.64 dB</td></tr>
+              <tr><th>推理中位数 ↓</th><td>25.33 ms</td><td>105.39 ms</td><td>186.60 ms</td></tr>
+            </tbody>
+          </table>
+        </figure>
+        <p class="note">每个本人片段与 20 条不同回复等强混合。单放这批回复，三种方法都没有出字。加上本人后，MossFormer2 少输出了两句。三个方案把采集和静音检测排除在计时之外。<a href="data/field-tracks.json">首批结果</a> · <a href="data/field-repeat.json">第二批结果</a></p>
+        <p><strong>这项改善能从两个角度核对。</strong> 文字上，参考转写共 2,400 个字符，混入回复后要改 2,144 处，先分离后只需改 180 处。声音上，我们知道混合前本人的原始波形，能直接检查分出的声音有多接近它。两项测量都支持先分离的做法。</p>
+        <details>
+          <summary>为什么不能把 7.50% 写成真实字错率？</summary>
+          <p>参考文本来自原系统的干净转写，里面可能本来就有错。这里测的是同一台识别器受干扰后改变了多少。空输出按整句删除计。第二批每次推理前固定随机种子，三种方法共用同一份参考。分离也可能损伤独说音频，5 句干净录音经过 MossFormer2 后只有 4 句与原转写完全一致。</p>
+          <p>声轨还原度采用尺度不变信号失真比（SI-SDR）。去掉波形均值，把候选声轨投影到本人干净声轨上，计算投影能量与残差能量之比，再转换为分贝。数值越高，说明在忽略整体音量差异后，残留干扰和失真越少。计算包含未通过阈值的候选声轨。<a href="#ref-sisdr">[7]</a></p>
+          <p>两批都取同一条注册录音的前 5 秒建临时模板，再用后续的 5 段测试。第二批排除首批回复，从时长超过 6 秒的其余文件中抽取，每条只用前 5 秒。100 组是 100 种干扰条件，只有一个人。这些混音未经房间和麦克风，无法代替真实设备上的连续使用记录。</p>
+        </details>
+        <h3>有人工标注时，先分离还有效吗？</h3>
+        <p>我们把这条路径带回第 05 节的同一批录音，重新运行原系统作对照。在 200 段等强中文混音中，<strong>先分离再选人把字错率从 68.73% 降至 9.39%</strong>，整句完全正确的从 11 句增加到 112 句。项目合成回复与中文目标句混合时，字错率从 112.26% 降至 6.82%。</p>
+        <div class="matrix">
+          <table>
+            <caption>同一批录音，两种使用声纹的方式</caption>
+            <thead><tr><th>测试项目</th><th>按需分离复核</th><th>先分离再转写</th></tr></thead>
+            <tbody>
+              <tr><th>本人独说字错率</th><td class="low">5.30%</td><td>5.37%</td></tr>
+              <tr><th>等强混音字错率</th><td class="low">7.29%</td><td>9.39%</td></tr>
+              <tr><th>旁人强 6 dB 字错率</th><td>16.61%</td><td class="low">14.36%</td></tr>
+              <tr><th>双旁人出字</th><td>3 / 200</td><td class="low">0 / 200</td></tr>
+              <tr><th>等强中位耗时</th><td class="low">14.56 ms</td><td>185.01 ms</td></tr>
+              <tr><th>等强 P95 耗时</th><td class="low">202.08 ms</td><td>215.77 ms</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">先分离再转写使用 MossFormer2，复用确认轮的 1,800 份输入。两条路径分批计时。追加对照固定每次推理的随机种子，原系统个别结果有轻微波动。此表作描述性比较，未纳入第 05 节的六项检验。<a href="data/tracks.csv">追加对照逐条数据</a> · <a href="data/tracks-summary.json">九个场景汇总</a></p>
+      </div>
+    </section>
     <section id="conclusion">
-      <aside><b>05</b><span>结论</span></aside>
+      <aside><b>07</b><span>结论</span></aside>
       <div class="content" id="verdict">
         <h2>声纹该在什么时候起作用？</h2>
-        <p>一开始，我们把问题理解成“别把旁人的话发出去”。用声纹核对身份、在等待时先做快检、正确加载注册模板，都解决了这件事的一部分。可一旦两个人说在一起，一次整句判断就不够了。</p>
-        <div class="pull"><p>“该不该听”要验证身份。<br>“该写谁的话”要让身份参与转写。</p></div>
-        <p><strong>对于有人声重叠、本人按住说话的中文输入，我们会优先试用 B。</strong> 两人等强时，它把字错率从 67.27% 降至 6.75%，热态推理也更快。安静独说时，现用 A 的字错率略低，替换的理由并不充分。</p>
-        <p><strong>对于一直开着的麦克风，我们不会直接换成 B。</strong> 下一轮应优先验证能同时判断“本人是否在场”和转写目标语音的模型。训练和测试都需要包含本人缺席的录音，尤其是近处旁人、系统外放和走路时的风声。验收时分别统计每小时误发次数、本人漏句率、目标字错率和句末等待时间。</p>
-        <p class="note">本次没有改动在用的语音助手。合成混音可控制谁在说什么，无法完整代表真实房间、远场设备或自然抢话。模型 B 和 C 的结论仅针对所测中文权重与输入条件。</p>
+        <p>我们最早只想解决“别人说话，助手也跟着回”的问题。声纹快检和正确加载注册模板已经改善了等待与误触发。真正遇到两个人同时开口时，还需要决定给识别器听哪一路声音。</p>
+        <div class="pull"><p>能确认一句话里有我，<br>不等于能只写出我说的那部分。</p></div>
+        <p><strong>对于有标注的普通话混音，优先选声纹引导转写，遇到疑问再分离复核。</strong> 等强时，完整写对的句子从 11 句增加到 124 句。单旁人出字从 56 次降到 0 次，双旁人仍有 3 次。代价是少部分请求会等得更久。</p>
+        <p><strong>对于项目中本人和系统回复同时发声的场景，优先试用先分离、再选人。</strong> 相同的回复干扰下，原识别器能保留更多本人单独说话时的文字。每次都分离会增加计算时间，安静独说时还可能改变原本稳定的转写。现有证据支持在外放期间试用这条路径，全天开启还缺少依据。</p>
+        <p class="note">上述两种新路径均为本地可运行原型，尚未替换日常使用的程序。下一步应在获得同意后，按同一批真实麦克风片段配对标注，分别记录每小时误发、本人漏句、逐字错误和从说完到文字出现的时间。当前资料无法估算线上误发下降了多少。</p>
       </div>
     </section>
     <section id="methods">
       <aside><b>附</b><span>实验资料</span></aside>
       <div class="content">
         <h2>数据、代码与出处</h2>
-        <p>可以用逐条数据复算表格，也可以用自己的注册语音和测试音频重做验证。公开材料只含汇总记录、评测数值、实验代码及公开语料示例。私人录音、声纹向量、合成回复原音和完整对话均保留在本地。</p>
+        <p>可以用逐条数据复算表格，也可以用自己的注册语音和测试音频重做验证。实验包包含复算脚本、基于公开语料训练的两个分类器、逐条测量及公开试听样例。私人录音、声纹向量、合成回复原音和完整对话均保留在本地。</p>
         <div class="downloads">
-          <a href="data/trials.csv" download>逐条测量数据 <small>CSV ↓</small></a>
-          <a href="data/summary.json" download>分场景统计 <small>JSON ↓</small></a>
+          <a href="data/trials.csv" download>首轮架构对照 <small>CSV ↓</small></a>
+          <a href="data/summary.json" download>首轮分场景统计 <small>JSON ↓</small></a>
           <a href="data/experiments.zip" download>复现实验包 <small>ZIP ↓</small></a>
           <a href="https://github.com/pwicdsummer/mako-agent-report/tree/main/voiceprint/methods">实验说明与代码 <small>GitHub ↗</small></a>
+          <a href="data/confirm.csv" download>改进方案逐条数据 <small>CSV ↓</small></a>
+          <a href="data/confirm-summary.json" download>九种场景统计 <small>JSON ↓</small></a>
+          <a href="data/paired.json" download>配对检验结果 <small>JSON ↓</small></a>
+          <a href="data/field-repeat.json" download>项目回放复测 <small>JSON ↓</small></a>
         </div>
         <ol class="sources">
-          <li id="ref-cam"><a href="https://arxiv.org/abs/2303.00332">Wang 等 · CAM++：上下文感知掩码与说话人验证</a> <span>2023</span></li>
+          <li id="ref-cam"><a href="https://arxiv.org/abs/2303.00332">Wang 等 · CAM++ 的上下文感知掩码与说话人验证</a> <span>2023</span></li>
           <li id="ref-sense"><a href="https://github.com/FunAudioLLM/SenseVoice">SenseVoiceSmall · 多语种语音识别模型与推理代码</a></li>
           <li id="ref-ts"><a href="https://arxiv.org/abs/2609.33853">Mei 等 · Unified Target-Speaker ASR</a> <span>2026 预印本</span> · <a href="https://huggingface.co/YuCeong-May/Unified-TS-ASR">模型权重</a> · <a href="https://github.com/YuCeong-May/Unified-TS-ASR">源码</a></li>
           <li id="ref-corpus"><a href="https://openslr.org/33/">Bu 等 · AISHELL-1 普通话语料</a> <span>2017</span> · <a href="https://huggingface.co/datasets/OmniEvalKit/omnievalkit-dataset/viewer/aishell1_test/test">测试集镜像</a> · <a href="assets/NOTICE.txt">音频与字体许可</a></li>
+          <li id="ref-moss"><a href="https://arxiv.org/abs/2312.11825">Zhao 等 · MossFormer2 单通道语音分离</a> <span>ICASSP 2024</span> · <a href="https://huggingface.co/alibabasglab/MossFormer2_SS_16K">16 kHz 权重</a></li>
+          <li id="ref-tda"><a href="https://github.com/JusperLee/TDANet">Li 等 · TDANet 语音分离</a> <span>ICLR 2023</span> · <a href="https://huggingface.co/JusperLee/TDANetBest-2ms-LRS2">LRS2 权重</a></li>
+          <li id="ref-sisdr"><a href="https://arxiv.org/abs/1811.02508">Le Roux 等 · 尺度不变信号失真比 SI-SDR</a> <span>2018</span></li>
         </ol>
         <p class="note">项目材料包括桌面监听与注册代码、10 月 12 日启动测试记录、4 月 28 日至 12 月 16 日的对话记录，以及本次在这台电脑上的复测。<a href="data/field-summary.json">对话统计</a> · <a href="data/desktop-summary.json">桌面回放</a> · <a href="data/playback.json">注册录音混合测试</a></p>
       </div>
     </section>
   </article>
 </main>
-<footer class="wrap"><span>人工智能导论　/　2026.12.16</span><button id="print">打印报告</button><a href="#top">回到顶部 ↑</a></footer>
+<footer class="wrap"><span>人工智能导论　/　2026.12.17</span><button id="print">打印报告</button><a href="#top">回到顶部 ↑</a></footer>
 </body>
 </html>

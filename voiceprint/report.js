@@ -101,7 +101,9 @@ function playback(){
     const active=source===b.dataset.audio&&!audio.paused;
     b.classList.toggle('active',active);
     const isMix=b.dataset.audio==='mix';
-    const label=(active?'暂停':isMix?'试听':'单听')+(isMix?'双人混音':name+'的原音');
+    const track=b.dataset.audio.startsWith('track-');
+    const subject=track?'分离后的'+(b.dataset.audio==='track-a'?'甲':'乙'):isMix?'双人混音':name+'的原音';
+    const label=(active?'暂停':isMix||track?'试听':'单听')+subject;
     b.setAttribute('aria-label',label);
     if(b.querySelector('.play-name')) b.querySelector('.play-name').textContent=label;
   }
@@ -172,3 +174,34 @@ function choose(key){
 }
 all('[data-scene]').forEach(b=>b.onclick=()=>choose(b.dataset.scene));
 choose('equal');
+
+// One row per target. The same twenty tasks are paired across all three paths.
+const palette={
+  equal:['等强混音字错率','全部 10 位注册人的字错率都下降了。每人 20 句，按各自原文字数计算。',
+    '只换转写模型，已经能消除大部分错误。进一步复核后，8 人改善、1 人持平、1 人变差。第 05 位从 17.38% 升至 24.70%。'],
+  absent:['单旁人出字率','10 人都改善。每位注册人各测 20 次，本轮没有误出字。样本有限，仍可能在新录音中出错。',
+    '加入复核后，10 人都改善。每位注册人各测 20 次，此前共 52 次非空输出。'],
+  double:['双旁人出字率','8 人改善，2 人原本就没有出字。3 次误出字都来自高分直接放行的分支。',
+    '这组的两种对照恰好相同。8 人改善，2 人持平。151 次进入分离复核的录音全部被挡下。']
+};
+let endpoint='equal',baseline=0;
+function showPairs(){
+  const [name,...notes]=palette[endpoint];
+  $('#pair-title').textContent=name;
+  const grid=$('#pair-table');
+  const heading=baseline?'换模型':'原系统';
+  all('[data-endpoint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.endpoint===endpoint));
+  all('[data-baseline]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.baseline)===baseline));
+  const axis=endpoint==='equal'?100:50;
+  grid.innerHTML='<span class="pair-head">注册人</span><span class="pair-head pair-axis"><span>0%</span><span>'+axis/2+'%</span><span>'+axis+'%</span></span><span class="pair-head"><em></em>'+heading+'</span><span class="pair-head"><em class="round"></em>新方案</span>';
+  Object.values(window.comparison[endpoint]).forEach((row,i)=>{
+    const old=row[baseline],now=row[2],l=Math.min(old,now),gap=Math.abs(old-now);
+    const format=n=>n.toFixed(endpoint==='equal'?2:0)+'%';
+    const style='--base:'+100*old/axis+'%;--new:'+100*now/axis+'%;--lo:'+100*l/axis+'%;--gap:'+100*gap/axis+'%';
+    grid.insertAdjacentHTML('beforeend','<span>'+String(i+1).padStart(2,'0')+'</span><div aria-hidden="true" class="pair-plot'+(gap===0?' tie':'')+'" style="'+style+'"><i></i></div><span>'+format(old)+'</span><b>'+format(now)+'</b>');
+  });
+  $('#pair-text').textContent=notes[baseline];
+}
+all('[data-endpoint]').forEach(b=>b.onclick=()=>{endpoint=b.dataset.endpoint;showPairs()});
+all('[data-baseline]').forEach(b=>b.onclick=()=>{baseline=Number(b.dataset.baseline);showPairs()});
+showPairs();

@@ -1,0 +1,14 @@
+{
+  "a": {
+    "cosine": 0.708,
+    "mixture_db": 0.15,
+    "selected_db": 12.8,
+    "transcript": "这不是这个时代的不公平"
+  },
+  "b": {
+    "cosine": 0.75,
+    "mixture_db": 0.15,
+    "selected_db": 12.91,
+    "transcript": "国产服务器厂商迎来利好"
+  }
+}

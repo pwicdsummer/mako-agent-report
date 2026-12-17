@@ -12,6 +12,10 @@ equal total energy, aligned starts, zero padding and peak normalization, quantiz
 The recognition experiment used the float32 mixture before export to PCM.
 Reference texts and inference results for this pair are shown in the page.
 All three files are modified for this report. No project participant audio is distributed.
+track-a.wav and track-b.wav are estimated audio tracks separated from that same
+float32 mixture by MossFormer2_SS_16K, selected by CAM++ cosine similarity to the
+respective enrollment, peak-normalized to 0.9 and exported as 16-bit PCM.
+Model and source: https://huggingface.co/alibabasglab/MossFormer2_SS_16K
 
 字体来源
 

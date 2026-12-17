@@ -1,0 +1,45 @@
+{
+  "pairs": 100,
+  "clean_segments": 5,
+  "seed": 20261216,
+  "reference_chars": 2380,
+  "original": {
+    "clean_emitted": 5,
+    "clean_exact": 4,
+    "mixed_emitted": 99,
+    "tts_emitted": 0,
+    "mixed_exact": 1,
+    "edits": 2038,
+    "edit_ratio_pct": 85.63,
+    "median_sisdr_db": -0.02,
+    "positive_sisdr": 37,
+    "mixed_median_ms": 25.65,
+    "mixed_p95_ms": 26.32
+  },
+  "moss": {
+    "clean_emitted": 5,
+    "clean_exact": 3,
+    "mixed_emitted": 98,
+    "tts_emitted": 0,
+    "mixed_exact": 39,
+    "edits": 174,
+    "edit_ratio_pct": 7.31,
+    "median_sisdr_db": 21.65,
+    "positive_sisdr": 100,
+    "mixed_median_ms": 186.82,
+    "mixed_p95_ms": 187.67
+  },
+  "tda": {
+    "clean_emitted": 5,
+    "clean_exact": 2,
+    "mixed_emitted": 99,
+    "tts_emitted": 0,
+    "mixed_exact": 23,
+    "edits": 223,
+    "edit_ratio_pct": 9.37,
+    "median_sisdr_db": 16.68,
+    "positive_sisdr": 100,
+    "mixed_median_ms": 105.58,
+    "mixed_p95_ms": 106.4
+  }
+}

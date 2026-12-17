@@ -1,0 +1,140 @@
+{
+  "method": {
+    "delta": "F minus control, percentage points. Negative means lower error.",
+    "cluster": "target",
+    "bootstrap_draws": 20000,
+    "seed": 20261217,
+    "interval": "Paired percentile bootstrap, pointwise 95%, no multiplicity adjustment",
+    "test": "Exact two-sided swap of model labels within each target block",
+    "permutations": 1024,
+    "holm_family": 6
+  },
+  "endpoints": {
+    "equal": {
+      "n": 200,
+      "speakers": 10,
+      "denominator": 2757,
+      "metric": "cer",
+      "counts": {
+        "a": 1895,
+        "g": 355,
+        "f": 201
+      },
+      "rates_pct": {
+        "a": 68.73413130214001,
+        "g": 12.876314834965543,
+        "f": 7.290533188248096
+      },
+      "vs_a": {
+        "delta_pp": -61.44359811389191,
+        "ci95_pp": [
+          -72.30546169473601,
+          -49.80226514663872
+        ],
+        "macro_delta_pp": -62.28434484682457,
+        "improved": 10,
+        "tied": 0,
+        "worse": 0,
+        "p_exact": 0.001953125,
+        "p_holm": 0.01171875
+      },
+      "vs_g": {
+        "delta_pp": -5.585781646717447,
+        "ci95_pp": [
+          -10.130353817504655,
+          -1.199020242895037
+        ],
+        "macro_delta_pp": -6.06782960451285,
+        "improved": 8,
+        "tied": 1,
+        "worse": 1,
+        "p_exact": 0.046875,
+        "p_holm": 0.046875
+      }
+    },
+    "absent": {
+      "n": 200,
+      "speakers": 10,
+      "denominator": 200,
+      "metric": "nonempty",
+      "counts": {
+        "a": 56,
+        "g": 52,
+        "f": 0
+      },
+      "rates_pct": {
+        "a": 28.0,
+        "g": 26.0,
+        "f": 0.0
+      },
+      "vs_a": {
+        "delta_pp": -28.0,
+        "ci95_pp": [
+          -35.0,
+          -21.5
+        ],
+        "macro_delta_pp": -28.0,
+        "improved": 10,
+        "tied": 0,
+        "worse": 0,
+        "p_exact": 0.001953125,
+        "p_holm": 0.01171875
+      },
+      "vs_g": {
+        "delta_pp": -26.0,
+        "ci95_pp": [
+          -33.0,
+          -18.5
+        ],
+        "macro_delta_pp": -26.0,
+        "improved": 10,
+        "tied": 0,
+        "worse": 0,
+        "p_exact": 0.001953125,
+        "p_holm": 0.01171875
+      }
+    },
+    "double": {
+      "n": 200,
+      "speakers": 10,
+      "denominator": 200,
+      "metric": "nonempty",
+      "counts": {
+        "a": 36,
+        "g": 36,
+        "f": 3
+      },
+      "rates_pct": {
+        "a": 18.0,
+        "g": 18.0,
+        "f": 1.5
+      },
+      "vs_a": {
+        "delta_pp": -16.5,
+        "ci95_pp": [
+          -24.5,
+          -9.0
+        ],
+        "macro_delta_pp": -16.5,
+        "improved": 8,
+        "tied": 2,
+        "worse": 0,
+        "p_exact": 0.0078125,
+        "p_holm": 0.0234375
+      },
+      "vs_g": {
+        "delta_pp": -16.5,
+        "ci95_pp": [
+          -24.5,
+          -9.0
+        ],
+        "macro_delta_pp": -16.5,
+        "improved": 8,
+        "tied": 2,
+        "worse": 0,
+        "p_exact": 0.0078125,
+        "p_holm": 0.0234375
+      }
+    }
+  }
+}
