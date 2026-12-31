@@ -77,7 +77,7 @@ function threshold(){
   const equal=dist.equal, errors=equal.reduce((sum,[score,edits,length])=>sum+(score>=value?edits:length),0);
   const total=summary.equal.gate_sense.chars;
   const missed=rows.map(([key])=>dist[key].filter(([v])=>v<value).length);
-  $('#reading').textContent='本人独说时被挡下 '+missed[0]+' 句，只有旁人时却放行 '+(200-missed[2])+' 句。两人等强时，整句被挡下 '+missed[1]+' 次。按这一门槛重算，现用方案的目标字错率为 '+(errors*100/total).toFixed(1)+'%。';
+  $('#reading').textContent='本人单独说话时误拒 '+missed[0]+' 句，旁人单独说话时误接 '+(200-missed[2])+' 句。两人等强时，有 '+missed[1]+' 句未通过验证。按此阈值重算，原系统的目标字错率为 '+(errors*100/total).toFixed(1)+'%。';
 }
 cut.oninput=threshold;
 $('#reset').onclick=()=>{cut.value=.3;threshold()};
@@ -135,7 +135,7 @@ function selectTarget(n){
   all('[data-person]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.person===n));
   const v=sample.people[n],name=n?'乙':'甲';
   $('#demo-id').textContent='第 '+sample.pair+' 组 · 0 dB';
-  const result=[['目标原文 · '+name,v.ref],['A　先验证',v.cosine>=.3?v.sense:'整句被拒绝'],['B　声纹调制',v.film],['C　交叉注意力',v.attn]];
+  const result=[['目标原文 · '+name,v.ref],['A　原系统',v.cosine>=.3?v.sense:'未通过验证'],['B　声纹调制',v.film],['C　交叉注意力',v.attn]];
   const words=$('#words');
   words.replaceChildren();
   result.forEach(([label,value],i)=>{
@@ -150,19 +150,19 @@ function selectTarget(n){
 }
 all('[data-person]').forEach(b=>b.onclick=()=>selectTarget(+b.dataset.person));
 selectTarget(0);
-const measures=[['gate_sense','A　先验证'],['film','B　声纹调制'],['attn','C　交叉注意力']];
+const measures=[['gate_sense','A　原系统'],['film','B　声纹调制'],['attn','C　交叉注意力']];
 const readings={
-  clean:'没有人抢话时，现用方案 A 的字错率最低。C 在单人朗读上漏掉了许多字，不能因为模型结构更新就认定它更好。',
-  plus6:'目标比旁人强 6 dB。A 放行 194 句，仍有近四分之一的字要改。B 已经能把更多目标内容从混音中读出来。',
-  equal:'两路语音等强。A 放行 178 句，只有 14 句全文正确。B 在 200 次中完整写对 118 句，C 写对 62 句。',
-  minus6:'旁人比本人强 6 dB。A 拒绝了 87 句，整句正确的只有 1 句。B 在 200 次中仍有 87 句完全正确。',
-  playback:'中文目标句与项目合成回复等强混合。A 写进了大量额外文字，编辑次数超过了原文总字数。B 和 C 在这组跨来源混音上都能较好地保留目标句。',
-  absent:'只给另一位说话人的声音。A 有 42 次仍输出文字，B 有 178 次，C 有 159 次。擅长选出一个人的话，不能保证他没说话时会保持沉默。'
+  clean:'200 句单人录音中，A 的字错率最低。按整句统计，A 有 132 句与原文完全一致，B 有 139 句，C 有 26 句。',
+  plus6:'本人比旁人强 6 dB 时，A 有 194 句通过验证，其中 71 句转写完全正确。B 和 C 分别有 147 句和 68 句完全正确。',
+  equal:'两路语音等强时，A 有 178 句通过验证，其中 14 句与原文一致。B 和 C 分别有 118 句和 62 句完全正确。',
+  minus6:'旁人比本人强 6 dB 时，A 拒绝了 87 句，转写完全正确的只有 1 句。B 和 C 分别有 87 句和 49 句完全正确。',
+  playback:'中文目标句与系统合成回复等强混合时，A 的字符编辑次数超过了原文总字数。200 句中，A 有 3 句完全正确，B 有 136 句，C 有 122 句。',
+  absent:'这 200 段录音中只有旁人说话。A 有 42 次输出了文字，B 有 178 次，C 有 159 次。输出一个字也计作一次。'
 };
 function choose(key){
   all('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===key));
   const absent=key==='absent';
-  const title=absent?'本人缺席时的出字率':'目标字错率';
+  const title=absent?'仅旁人说话时的误输出率':'目标字错率';
   $('#plot-name').textContent=title;
   const series=measures.map(([k,label])=>{
     const val=summary[key][k];
@@ -177,23 +177,23 @@ choose('equal');
 
 // One row per target. The same twenty tasks are paired across all three paths.
 const palette={
-  equal:['等强混音字错率','全部 10 位注册人的字错率都下降了。每人 20 句，按各自原文字数计算。',
-    '只换转写模型，已经能消除大部分错误。进一步复核后，8 人改善、1 人持平、1 人变差。第 05 位从 17.38% 升至 24.70%。'],
-  absent:['单旁人出字率','10 人都改善。每位注册人各测 20 次，本轮没有误出字。样本有限，仍可能在新录音中出错。',
-    '加入复核后，10 人都改善。每位注册人各测 20 次，此前共 52 次非空输出。'],
-  double:['双旁人出字率','8 人改善，2 人原本就没有出字。3 次误出字都来自高分直接放行的分支。',
-    '这组的两种对照恰好相同。8 人改善，2 人持平。151 次进入分离复核的录音全部被挡下。']
+  equal:['等强混音字错率','与原系统相比，10 位注册人的字错率均有下降。每人 20 句，按各自的参考总字数计算。',
+    '与验证后用 B 相比，8 人的字错率下降，1 人持平，1 人上升。第 05 位注册人的字错率从 17.38% 升至 24.70%。'],
+  absent:['一名旁人说话时的误输出率','原系统在 200 次测试中有 56 次误输出。按需复核在这组录音中未出现误输出。',
+    '验证后用 B 有 52 次误输出。按需复核在这组录音中未出现误输出。'],
+  double:['两名旁人说话时的误输出率','与原系统相比，8 人的误输出率下降，另 2 人在两种方案下均为零。3 次误输出均发生在直接通过验证的片段中。',
+    '与验证后用 B 相比，8 人的误输出率下降，2 人持平。151 个需要分离复核的片段均未通过验证。']
 };
 let endpoint='equal',baseline=0;
 function showPairs(){
   const [name,...notes]=palette[endpoint];
   $('#pair-title').textContent=name;
   const grid=$('#pair-table');
-  const heading=baseline?'换模型':'原系统';
+  const heading=baseline?'验证后用 B':'原系统';
   all('[data-endpoint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.endpoint===endpoint));
   all('[data-baseline]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.baseline)===baseline));
   const axis=endpoint==='equal'?100:50;
-  grid.innerHTML='<span class="pair-head">注册人</span><span class="pair-head pair-axis"><span>0%</span><span>'+axis/2+'%</span><span>'+axis+'%</span></span><span class="pair-head"><em></em>'+heading+'</span><span class="pair-head"><em class="round"></em>新方案</span>';
+  grid.innerHTML='<span class="pair-head">注册人</span><span class="pair-head pair-axis"><span>0%</span><span>'+axis/2+'%</span><span>'+axis+'%</span></span><span class="pair-head"><em></em>'+heading+'</span><span class="pair-head"><em class="round"></em>按需复核</span>';
   Object.values(window.comparison[endpoint]).forEach((row,i)=>{
     const old=row[baseline],now=row[2],l=Math.min(old,now),gap=Math.abs(old-now);
     const format=n=>n.toFixed(endpoint==='equal'?2:0)+'%';
