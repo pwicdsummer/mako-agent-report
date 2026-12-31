@@ -7,10 +7,10 @@
 <meta name="description" content="以语音助手的串音记录为例，比较 CAM++ 声纹验证、目标说话人转写和语音分离。实验使用 AISHELL-1 普通话语料及项目录音，分别测量字错率、误输出和推理耗时。">
 <title>重叠语音中的声纹识别与转写｜人工智能导论 · 期末研究报告</title>
 <link rel="icon" href="assets/mark.svg">
-<link rel="preload" href="assets/serif.woff2?v=1231" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1231">
-<script defer src="data/report.js?v=1231"></script>
-<script defer src="report.js?v=1231"></script>
+<link rel="preload" href="assets/serif.woff2?v=paper2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=paper2">
+<script defer src="data/report.js?v=paper2"></script>
+<script defer src="report.js?v=paper2"></script>
 </head>
 <body id="top">
 <a class="skip" href="#case">跳至正文</a>
@@ -18,7 +18,7 @@
   <div class="wrap head">
     <a class="brand" href="#top"><img src="assets/mark.svg" width="33" height="33" alt="">声纹识别</a>
     <nav aria-label="报告目录" id="nav">
-      <a href="#case">使用记录</a><a href="#principle">声纹验证</a><a href="#practice">系统改进</a><a href="#models">模型对比</a><a href="#improvement">分离复核</a><a href="#project">项目复测</a>
+      <a href="#case">问题与方法</a><a href="#models">选人实验</a><a href="#noise">干扰实验</a><a href="#improvement">误输出与耗时</a><a href="#project">项目复测</a><a href="#conclusion">结论</a>
     </nav>
     <a class="material" href="#methods">实验资料 <span aria-hidden="true">↘</span></a>
     <button class="menu" aria-label="展开目录" aria-controls="nav" aria-expanded="false"><i></i><i></i></button>
@@ -30,10 +30,11 @@
     <div class="intro">
       <div class="eyebrow"><i></i> 人工智能导论 <span> / </span> 期末研究报告</div>
       <h1>重叠语音中的<br><em>声纹识别</em>与转写</h1>
-      <p>我们用声纹指定转写对象，必要时分离两路语音核对身份。在 200 段等强混音中，字错率从 <a class="hero-result" href="#improvement">68.73% 降至 7.29%</a>。另用<a class="hero-result" href="#project">项目录音</a>测试了系统回复造成的干扰。</p>
+      <p>原系统用声纹判断是否转写。改用声纹指定转写对象，再按需复核身份，200 段双人等强混音的字错率从 <a class="hero-result" href="#noise">68.73% 降到 7.29%</a>。把旁人的声音换成等强合成噪声，字错率从 11.32% 升到 28.94%。</p>
       <div class="hero-tools">
         <button class="play main-play" data-audio="mix"><span class="play-mark"></span><span class="play-name">试听双人混音</span></button>
-        <a href="#improvement">查看实验结果 <span>↓</span></a>
+        <a href="#demo">切换说话人 <span>↓</span></a>
+        <a href="figures/report.pdf" class="pdf-link" download>论文 PDF <span>↓</span></a>
       </div>
       <div role="status" class="audio-status"></div>
     </div>
@@ -42,10 +43,18 @@
   <noscript>请开启 JavaScript 使用试听和交互图表。正文、结果表与下载链接仍可阅读。</noscript>
   <article class="wrap paper">
     <section id="case">
-      <aside><b>01</b><span>使用记录</span></aside>
+      <aside><b>01</b><span>问题与方法</span></aside>
       <div class="content">
-        <h2>“只有晚上好是我说的。”</h2>
-        <p>5 月 6 日傍晚，语音助手 Mako 在 23 秒内记录了六条输入，逐条作了回复。使用者随后说明，自己只说了一句“晚上好”，后面五条都来自旁人。当天夜里，类似的情况又出现了一次。</p>
+        <h2>两个人同时说话，系统该记下谁的话？</h2>
+        <p>5 月 6 日傍晚，语音助手 Mako 在 23 秒内记下六条输入，使用者随后指出“只有晚上好是我说的”。第一句里，系统把“晚”写成了“摆”。后五句是旁人说的，即使每个字都写对了，也不该发送。</p>
+        <p id="principle">项目随后加了声纹验证。CAM++ 把整段录音和注册人的声纹模板作比较，相似度达到 0.30 才交给自动语音识别模型（ASR）。<strong>通过验证后，SenseVoiceSmall 收到的还是整段原音。</strong>一个人说话时，只要通过验证，转写结果就和直接用这台 ASR 一样。<a href="#ref-cam">[1]</a><a href="#ref-sense">[2]</a></p>
+        <p>普通 ASR 在有噪声时也能听清不少字。难点在于，旁人的话同样可以被听清。本文的<strong>目标说话人</strong>是事先录音注册的人，即使他声音较轻，系统也应只记录他的话。</p>
+        <figure class="research" id="fig1">
+          <a class="graphic" href="figures/01-methods.svg" target="_blank" aria-label="放大图 1，五种方法怎样使用注册声纹"><img alt="仅 ASR 转写输入，原系统先验证整段，声纹引导在转写中使用注册人的声音特征，按需复核筛选候选文本，先分离只识别选中的声轨。" src="figures/01-methods.svg"></a>
+          <figcaption><span><b>图 1</b> 五种方法怎样使用注册声纹</span><span class="fig-tools"><a href="figures/01-methods.svg" download>SVG ↓</a><a href="figures/01-methods.pdf" download>PDF ↓</a></span></figcaption>
+          <p>声纹引导采用目标说话人语音识别模型（TS-ASR）。模型用注册声纹调整各层语音特征（FiLM）。按需复核只决定是否保留这份转写。先分离的方法把选中的声轨交给原来的识别器。<a href="#ref-ts">[3]</a></p>
+        </figure>
+        <details id="practice"><summary>项目记录与已实施的改动</summary>
         <figure class="record inset">
           <figcaption><span>两次串音事件的输入记录</span><small>2026.05.06</small></figcaption>
           <div class="track"><div><strong>傍晚</strong>6 条输入</div><div class="timeplot" data-offsets="0,14,15,18,22,23" role="img" aria-label="傍晚，记录写入时刻为第 0、14、15、18、22 和 23 秒"></div></div>
@@ -54,12 +63,28 @@
         </figure>
         <p class="note">横轴表示各条记录的写入时间，起点为每组的第一条记录。我们根据使用者事后的说明选出这两例。查阅的 5,926 条对话记录未区分键盘和语音输入，也没有完整记录被拒绝的语音，无法据此估算日常使用中的误接率。</p>
         <p>第一条记录有一个转写错误，“晚”被写成了“摆”。后五条则是系统认错了说话人。5 月 7 日加入声纹验证后，使用者反映，自己说“你好”有时也会被拒绝。据 5 月 10 日的反馈，干扰有所减少，但仍有杂音。</p>
-      </div>
-    </section>
-    <section id="principle">
-      <aside><b>02</b><span>声纹验证</span></aside>
-      <div class="content">
-        <h2>CAM++ 如何验证说话人</h2>
+        <p>项目保存了对话记录和系统合成的语音回复，未保存 5 月两次串音时的麦克风录音。我们用这些合成回复做离线回放，检查程序在什么情况下会延长等待或调用转写。</p>
+        <h3>等待期间的声纹检查</h3>
+        <p>7 月，使用者反映，旁人一说话，助手就会延长等待时间。修改后，程序在检测到约 3 秒的连续语音时先做一次声纹验证，只有通过才重置计时器。语音结束后，程序再验证整个片段。</p>
+        <h3>注册模板加载失败</h3>
+        <p>8 月，系统再次接收了旁人的语音。检查桌面端代码发现，程序读不到注册模板时会跳过声纹验证，直接调用转写。8 月 15 日，我们修正了模板的保存路径，并在日常使用环境中重新录音、提取声纹。使用者反馈相似度有所提高。旧模板和当时的分数没有保留，无法单独估计重录的效果。</p>
+        <figure class="replay">
+          <figcaption>662 条系统合成回复的回放结果</figcaption>
+          <table>
+            <thead><tr><th>程序行为</th><th>对照条件</th><th>启用验证后</th></tr></thead>
+            <tbody>
+              <tr><th>重置等待计时器<small>持续说话约 3 秒</small></th><td><strong>377</strong> 次<small>仅按时长判断</small></td><td><strong>0</strong> 次<small>先验证声纹</small></td></tr>
+              <tr><th>调用转写模块<small>语音片段结束时</small></th><td><strong>1,849</strong> 次<small>注册模板缺失</small></td><td><strong>0</strong> 次<small>正常加载模板</small></td></tr>
+            </tbody>
+          </table>
+        </figure>
+        <p class="note">回放总时长约 74 分钟，测试期间始终开启等待功能。302 个文件中有 377 段达到重置计时器所需的时长。整段验证时，1,849 段中有 37 段过短，其余 1,812 段相似度均低于 0.30。程序直接读取音频文件，用计数器代替 ASR，未实际发送消息。</p>
+        <h3>首次转写的等待时间</h3>
+        <p>9 月 22 日，使用者报告，程序启动后第一次说话要等近十秒。此前，程序启动时只加载 ASR 权重，收到第一段语音后才加载 CAM++ 并首次运行两个模型。10 月 12 日起，程序在连接聊天窗口前用注册录音的前 5 秒预热两个模型，丢弃这次转写结果。</p>
+        <div class="timing"><div><b>10.17 <small>秒</small></b><span>首次 ASR 推理</span></div><i>→</i><div><b>19.80 <small>毫秒</small></b><span>同一段再次转写</span></div><div><b>37 <small>毫秒</small></b><span>预热后验证加转写</span></div></div>
+        <p class="note">以上是 RTX 5070 Ti 上的一次测试。预热将首次推理提前到启动阶段，整个预热过程耗时 17.491 秒。计时不含录音、静音检测或生成回复的时间。</p>
+        </details>
+        <details><summary>CAM++ 的工作原理与阈值实验</summary>
         <p>桌面端采用一对一的说话人验证。注册时，CAM++ 从一段 33.436 秒的录音中提取一个 192 维向量，作为注册人的声纹模板。收到新语音后，系统提取同样的向量，计算它与模板的余弦相似度。分数达到 0.30，整段语音就通过验证。</p>
         <figure class="pipeline">
           <div class="stage"><svg viewBox="0 0 96 48" id="wave" aria-hidden="true"></svg><b>语音分段</b><span>Silero VAD</span></div>
@@ -81,56 +106,21 @@
           <div class="score-key"><span>每行 200 次验证，越靠右相似度越高</span><span>达到阈值即通过</span></div>
           <p class="reading" id="reading" aria-live="polite"></p>
         </figure>
-        <p class="note">数据来自第 04 节的 AISHELL-1 首轮实验。拖动滑块可按已测得的分数重新计算验证结果和字错率。</p>
+        <p class="note">数据来自第 02 节的 AISHELL-1 首轮实验。拖动滑块可按已测得的分数重新计算验证结果和字错率。</p>
         <details>
           <summary>单人录音和双人混音的阈值对比</summary>
           <p>每条单人录音都与本人和另外 19 人的模板比对。200 条录音与 20 份模板共组成 200 次同人比对和 3,800 次异人比对。异人比对中通过验证的比例为误接率，同人比对中未通过的比例为误拒率。</p>
           <p>首轮以 0.01 为步长，选取误接率和误拒率平均值最低的阈值，并列时取较低值。选出的 0.58 在首轮单人录音上没有误接或误拒。换一批录音后，200 次同人比对全部通过，3,800 次异人比对中有 2 次误接。</p>
           <p>在第二批 200 段等强混音中，注册人和另一人同时说话。阈值从 0.30 提高到 0.58 后，未通过验证的片段从 20 段增至 110 段。两批录音都来自同一组 20 人。<a href="data/verification.json">查看阈值实验数据</a></p>
         </details>
-        <p>CAM++ 的掩码用于提取声纹。验证通过后，识别器收到的仍是<strong>整段混音</strong>。提高阈值可以减少旁人单独说话时的误接，却无法从已经通过验证的录音中消除旁人的声音。</p>
-      </div>
-    </section>
-    <section id="practice">
-      <aside><b>03</b><span>系统改进</span></aside>
-      <div class="content">
-        <h2>桌面端的声纹验证与启动延迟</h2>
-        <p>项目保存了对话记录和系统合成的语音回复，未保存 5 月两次串音时的麦克风录音。我们用这些合成回复做离线回放，检查程序在什么情况下会延长等待或调用转写。</p>
-        <h3>等待期间的声纹检查</h3>
-        <p>7 月，使用者反映，旁人一说话，助手就会延长等待时间。修改后，程序在检测到约 3 秒的连续语音时先做一次声纹验证，只有通过才重置计时器。语音结束后，程序再验证整个片段。</p>
-        <h3>注册模板加载失败</h3>
-        <p>8 月，系统再次接收了旁人的语音。检查桌面端代码发现，程序读不到注册模板时会跳过声纹验证，直接调用转写。8 月 15 日，我们修正了模板的保存路径，并在日常使用环境中重新录音、提取声纹。使用者反馈相似度有所提高。旧模板和当时的分数没有保留，无法单独估计重录的效果。</p>
-        <figure class="replay">
-          <figcaption>662 条系统合成回复的回放结果</figcaption>
-          <table>
-            <thead><tr><th>程序行为</th><th>对照条件</th><th>启用验证后</th></tr></thead>
-            <tbody>
-              <tr><th>重置等待计时器<small>持续说话约 3 秒</small></th><td><strong>377</strong> 次<small>仅按时长判断</small></td><td><strong>0</strong> 次<small>先验证声纹</small></td></tr>
-              <tr><th>调用转写模块<small>语音片段结束时</small></th><td><strong>1,849</strong> 次<small>注册模板缺失</small></td><td><strong>0</strong> 次<small>正常加载模板</small></td></tr>
-            </tbody>
-          </table>
-        </figure>
-        <p class="note">回放总时长约 74 分钟，测试期间始终开启等待功能。302 个文件中有 377 段达到重置计时器所需的时长。整段验证时，1,849 段中有 37 段过短，其余 1,812 段相似度均低于 0.30。程序直接读取音频文件，用计数器代替 ASR，未实际发送消息。</p>
-        <h3>首次转写的等待时间</h3>
-        <p>9 月 22 日，使用者报告，程序启动后第一次说话要等近十秒。此前，程序启动时只加载 ASR 权重，收到第一段语音后才加载 CAM++ 并首次运行两个模型。10 月 12 日起，程序在连接聊天窗口前用注册录音的前 5 秒预热两个模型，丢弃这次转写结果。</p>
-        <div class="timing"><div><b>10.17 <small>秒</small></b><span>首次 ASR 推理</span></div><i>→</i><div><b>19.80 <small>毫秒</small></b><span>同一段再次转写</span></div><div><b>37 <small>毫秒</small></b><span>预热后验证加转写</span></div></div>
-        <p class="note">以上是 RTX 5070 Ti 上的一次测试。预热将首次推理提前到启动阶段，整个预热过程耗时 17.491 秒。计时不含录音、静音检测或生成回复的时间。</p>
-        <h3>本人说话时混入系统回复</h3>
-        <p>我们用注册录音的前 5 秒建立临时模板，再从后续录音中取出互不重叠的 5 段，每段 5 秒。每段分别与 20 条不同的系统回复混合，共得到 100 组样本。</p>
-        <p>单独播放这 100 条回复，没有一条通过验证。加入本人语音后，两路声音等强时，100 组全部通过。系统回复比本人强 6 dB 时，仍有 79 组通过。这些混音中都有本人的声音。即使验证通过，也无法判断转写里保留了谁的话。为此，我们又选了一批有逐字标注的录音。</p>
+        </details>
       </div>
     </section>
     <section id="models">
-      <aside><b>04</b><span>模型对比</span></aside>
+      <aside><b>02</b><span>选人实验</span></aside>
       <div class="content">
-        <h2>目标说话人语音识别</h2>
-        <p>将甲、乙两人的录音混合，先用甲的录音注册，再换成乙的。两次验证如果都通过，原系统就会把相同的混音交给识别器。目标说话人语音识别（TS-ASR）还会将注册人的声音特征传给识别器，指定要转写谁的话。</p>
-        <div class="models">
-          <div><span>A</span><h3>先验证，再转写<small>CAM++ → SenseVoiceSmall</small></h3><p>项目原有的做法。CAM++ 验证整段语音，SenseVoiceSmall 转写通过验证的原始录音。</p></div>
-          <div><span>B</span><h3>声纹调制<small>CAM++ · FiLM</small></h3><p>注册时提取 192 维声纹向量。识别器用这个向量调整各层的语音特征，提取目标说话人的内容。</p></div>
-          <div><span>C</span><h3>交叉注意力<small>Cross-attention</small></h3><p>识别器直接比对注册录音和混音的逐帧特征，保留注册语音随时间变化的信息。</p></div>
-        </div>
-        <p class="note">B 和 C 使用 Unified-TS-ASR 的两套公开中文权重。实验只给出注册语音，不提供文字提示。A 和 B 中 CAM++ 的 937 个状态张量逐项相同。由于转写网络和训练方式也有差异，结果反映的是整套方案的表现。<a href="#ref-ts">[3]</a></p>
+        <h2>同一段混音，换个人注册会怎样？</h2>
+        <p>以一段 4.42 秒的录音为例。甲说“这不是这个时代的不公平”，乙说“国产服务器厂商迎来利好”。两人的声纹都能通过验证。原系统两次都写成“这不产这个时代的厂商迎来利好”，把两句话拼在了一起。</p>
         <figure class="inset demo" id="demo">
           <figcaption><span>切换目标说话人，比较转写结果</span><small id="demo-id"></small></figcaption>
           <div class="player">
@@ -143,9 +133,28 @@
           <div class="audio-status" role="status"></div>
           <p class="reading" id="interpretation"></p>
         </figure>
-        <p class="note">样例选自 AISHELL-1 普通话语料。切换甲、乙可查看各模型对同一段等强混音的转写，也可单独试听混合前的原音。页面展示的是预先测得的结果，不调用麦克风。</p>
-        <h3>100 对录音的对照实验</h3>
-        <p>我们从 AISHELL-1 测试集选取 20 人，每人留一条录音注册，另取 10 句，配成 100 对。每对录音分别以甲和乙为目标。两人等强时，同一段混音转写两次。两人音量不同时，交换两人的相对音量再测。每种强度共 200 次识别。另测本人单独说话、只有旁人说话和本人说话时混入系统合成回复三种情况。<a href="#ref-corpus">[4]</a></p>
+        <div class="matrix print-only"><table>
+          <caption>示例　两个人分别注册时的转写（第 18 对录音）</caption>
+          <thead><tr><th>测试项目</th><th>注册甲</th><th>注册乙</th></tr></thead>
+          <tbody><tr><th>声纹相似度</th><td>0.443</td><td>0.638</td></tr>
+          <tr><th>原系统</th><td>这不产这个时代的厂商迎来利好</td><td>这不产这个时代的厂商迎来利好</td></tr>
+          <tr><th>声纹引导</th><td>这不是这个时代的不公平</td><td>国产服务器厂商迎来利好</td></tr></tbody>
+        </table></div>
+        <p>我们从 AISHELL-1 选了 20 位说话人，每人取 1 句用于注册，另取 10 句用于配对。100 对录音各做一段等强混音，保持波形不变，先指定甲，再指定乙。<a href="#ref-corpus">[4]</a></p>
+        <p>其中 78 对用甲、乙的模板验证都能通过。在这 78 对中，原系统每次给出的两份转写都完全相同。其余 22 对只有一人通过。换用声纹引导后，100 对的转写都随注册人改变，其中 <strong>30 对两次都逐字正确</strong>。同一组人换一批句子复测，结果是 41 对。</p>
+        <figure class="research" id="fig2">
+          <a class="graphic" href="figures/02-identity.svg" target="_blank" aria-label="放大图 2，音量与注册身份对转写的影响"><img alt="相差 6 dB 时，普通 ASR 有 189 次更接近较响者。指定较轻者后，声纹引导有 199 次更接近较轻者，但仅 87 次整句正确。" src="figures/02-identity.svg"></a>
+          <figcaption><span><b>图 2</b> 音量与注册身份对转写的影响</span><span class="fig-tools"><a href="figures/02-identity.svg" download>SVG ↓</a><a href="figures/02-identity.pdf" download>PDF ↓</a></span></figcaption>
+          <p>(a) 每对录音先让甲比乙强 6 dB，再让乙比甲强 6 dB，得到 200 段混音。分别计算转写改成两份原文所需的最少增、删、改字数，次数较少的一方记为更接近。本组无平局。(b) 每个点含 200 次目标转写，只有与目标原文完全相同才计入。</p>
+        </figure>
+        <p>音量相差 6 dB 时，普通 ASR 在 200 次中有 189 次更接近较响的人。指定较轻的人后，声纹引导有 199 次更接近他，但只有 87 次整句正确。普通 ASR 在同样条件下只写对了 1 句。</p>
+        <details><summary>首轮录音、识别模型和阈值对照</summary>
+        <div class="models">
+          <div><span>A</span><h3>先验证，再转写<small>CAM++ → SenseVoiceSmall</small></h3><p>项目原有的做法。CAM++ 验证整段语音，SenseVoiceSmall 转写通过验证的原始录音。</p></div>
+          <div><span>B</span><h3>声纹调制<small>CAM++ · FiLM</small></h3><p>注册时提取 192 维声纹向量。识别器用这个向量调整各层的语音特征，提取目标说话人的内容。</p></div>
+          <div><span>C</span><h3>交叉注意力<small>Cross-attention</small></h3><p>识别器直接比对注册录音和混音的逐帧特征，保留注册语音随时间变化的信息。</p></div>
+        </div>
+        <p class="note">B 和 C 使用 Unified-TS-ASR 的两套公开中文权重。实验只给出注册语音，不提供文字提示。A 和 B 中 CAM++ 的 937 个状态张量逐项相同。由于转写网络和训练方式也有差异，结果反映的是整套方案的表现。<a href="#ref-ts">[3]</a></p>
         <figure class="inset compare">
           <figcaption><span id="plot-name">目标字错率</span><small>越低越好 ↓</small></figcaption>
           <div class="choices" id="scene" role="group" aria-label="选择声音环境">
@@ -170,33 +179,12 @@
           </table>
           <p class="note">前五行每项共 2,609 个参考字。末行统计只有旁人说话时系统输出文字的次数。A 的验证阈值固定为 0.30，不随滑块变化。</p>
         </div>
-        <div id="findings">
-          <h3>更换注册人对转写的影响</h3>
-          <p>100 对等强混音中，有 78 对用甲、乙的模板验证都能通过。原系统 A 对每一对录音给出的两份转写都相同。更换注册人后，B 在全部 100 对录音上的转写都发生了变化，其中 30 对的两份转写都与各自原文一致。</p>
-          <p>把 A 的阈值从 0.30 提高到 0.50，旁人单独说话时的误接从 42 次减至 2 次，但 200 次等强混音测试中有 84 次未通过验证。</p>
-          <h3>注册人未发声时的误输出</h3>
-          <p>B 在等强混音上的字错率最低，推理耗时中位数为 5.24 毫秒。只播放旁人的录音时，B 在 200 次测试中有 178 次输出文字。A、B、C 的非空输出长度中位数分别为 13、3、2 字。只输出一个字也计作一次误输出，因此不能据此推算实际误发的消息数。</p>
-          <div class="matrix">
-            <table>
-              <caption>在 B 转写前增加声纹验证的效果</caption>
-              <thead><tr><th>观察指标</th><th>A</th><th>B</th><th>C</th><th>验证后用 B</th></tr></thead>
-              <tbody>
-                <tr><th>等强字错率</th><td>67.27%</td><td>6.75%</td><td>26.87%</td><td>15.64%</td></tr>
-                <tr><th>中位数 <small class="unit">ms</small></th><td>26.31</td><td>5.24</td><td>6.17</td><td>14.04</td></tr>
-                <tr><th>P95 <small class="unit">ms</small></th><td>40.74</td><td>5.76</td><td>6.44</td><td>28.66</td></tr>
-                <tr><th>误输出次数</th><td>42</td><td>178</td><td>159</td><td>40</td></tr>
-              </tbody>
-            </table>
-            <p class="note">前三行取自 200 次等强混音测试，包含未通过验证的任务，计时前已预热模型。末行使用另 200 次旁人单独说话的测试。最后一列根据各阶段实测结果推算，只有通过验证才计入 B 的输出和耗时。第 05 节另行实测了这一组合。</p>
-          </div>
-          <p>按首轮结果推算，在 B 前增加验证后，误输出从 178 次减至 40 次。但在等强混音中，验证会拒绝 22 句，其中 13 句由 B 直接转写时完全正确。</p>
-          <p class="note">本节的旁人语音来自真人朗读，第 03 节回放的是系统合成语音。两次实验的注册人、语种、录音通道和分段方式也不同，不能单凭这两组结果判断哪种声音更容易通过验证。</p>
+          <p>178 条通过验证的等强混音共有 2,350 个参考字，原系统在这些句子中仍有 1,496 处编辑错误，占全部 1,755 处错误的 85.24%。调低阈值让所有录音通过，字错率会从 67.27% 升到 69.22%。</p>
           <details>
             <summary>更换测试录音和数字格式后的复测结果</summary>
             <p>排除首轮的 220 条录音后，我们从同一组 20 人中重新抽取注册句和测试句，复测 1,000 次。等强混音中，A、B、C 的字错率分别为 66.08%、6.68%、24.09%。只有旁人发声时，三种方法分别有 44、169、154 次输出。<a href="data/summary2.json">复测汇总</a></p>
             <p>识别器有时将中文数字写成阿拉伯数字。逐字比对时，两种写法即使含义相同也会计错。关闭数字格式化后，首轮 A 在本人单独说话时的字错率从 5.71% 降至 2.99%，等强混音时从 67.27% 降至 65.62%。</p>
           </details>
-        </div>
         <details class="protocol">
           <summary>抽样、混音、计分和计时方法</summary>
           <p>首轮随机种子为 20261216。按说话人排序，从时长 3 至 6 秒、标注全为汉字的录音中抽样，注册句取前 5 秒。测试句与注册句分开抽取。每轮随机打乱 20 位说话人的顺序，两两配对，共 10 轮。每人每轮换一句话。</p>
@@ -204,16 +192,67 @@
           <p>转写与原文均按 Unicode NFKC 规范化，去除标签、空格和标点，保留文字与数字。A 沿用项目的自动语种识别和数字格式化设置，另测关闭数字格式化的结果。为便于调整阈值后重算，未通过验证的样本也单独转写，但这部分转写耗时不计入被拒绝任务的用时。</p>
           <p>在 RTX 5070 Ti 上逐条测试。预先缓存注册特征，打乱任务顺序，用前 12 组预热，再测量全部任务。计时从读取内存中的波形到模型输出，包含特征计算和解码，在 GPU 操作前后同步。串联方案的耗时为各执行阶段之和。P95 为第 95 百分位耗时。录音、静音检测、网络传输、模型加载和生成回复的时间均不计入。</p>
         </details>
+        </details>
+      </div>
+    </section>
+    <section id="noise">
+      <aside><b>03</b><span>干扰实验</span></aside>
+      <div class="content">
+        <h2>同样的音量，噪声和旁人说话有何区别？</h2>
+        <p>从前面 20 人中取 10 人，每人另选 20 句普通话。先保留一份本人独说的原音，再分别加入合成噪声和另一人的语音，两种干扰各测三个音量。每次都用同一句目标原文评分。</p>
+        <p>噪声取自对应的旁人录音。我们随机打乱各频率分量的相位，保留整段的幅度谱、时长和能量。这样得到的噪声听不出原句，也改变了语音随时间的起伏。它只用于做对照，不能代表所有环境噪声。</p>
+        <div class="ear-test">
+          <div class="track-list">
+            <button class="play" data-audio="a" data-label="甲的原音"><span class="play-mark"></span><span class="play-name">试听甲的原音</span></button>
+            <button class="play" data-audio="noise-demo" data-label="甲与噪声"><span class="play-mark"></span><span class="play-name">试听甲与噪声</span></button>
+            <button class="play" data-audio="mix" data-label="甲与乙"><span class="play-mark"></span><span class="play-name">试听甲与乙</span></button>
+          </div>
+          <div class="audio-status" role="status"></div>
+          <p class="note">用上一节第 18 对录音示范合成方法。两种干扰与甲等强，这个例子不计入下图的 200 句。</p>
+        </div>
+        <figure class="research" id="fig3">
+          <a class="graphic" href="figures/03-interference.svg" target="_blank" aria-label="放大图 3，两种干扰下的目标字错率"><img alt="左图为合成噪声，右图为旁人说话。两人等强时，原系统与按需复核的目标字错率分别为 68.73% 和 7.29%。" src="figures/03-interference.svg"></a>
+          <figcaption><span><b>图 3</b> 两种干扰下的目标字错率</span><span class="fig-tools"><a href="figures/03-interference.svg" download>SVG ↓</a><a href="figures/03-interference.pdf" download>PDF ↓</a></span></figcaption>
+          <p>横轴 −6 dB 表示目标比干扰弱，0 dB 表示等强。纵轴越低越好。每点 200 句，误差线为按 10 位目标说话人分组重抽 20,000 次得到的逐点 95% 区间。同一档的标记略微错开，便于辨认。</p>
+        </figure>
+        <div class="matrix main-table" id="primary"><table>
+          <caption>表 1　单人和等强干扰下的字错率及双人整句正确数</caption>
+          <thead><tr><th scope="col">方法</th><th scope="col">独说</th><th scope="col">等强噪声</th><th scope="col">等强旁人</th><th scope="col">整句正确</th></tr></thead>
+          <tbody><tr><th scope="row">仅 ASR</th><td>6.17%</td><td>11.32%</td><td>71.27%</td><td>11</td></tr><tr><th scope="row">原系统</th><td>6.17%</td><td>11.32%</td><td>68.73%</td><td>11</td></tr><tr><th scope="row">声纹引导</th><td>5.30%</td><td>21.18%</td><td>5.73%</td><td>126</td></tr><tr><th scope="row">按需复核</th><td>5.30%</td><td>28.94%</td><td>7.29%</td><td>124</td></tr><tr><th scope="row">先分离</th><td>5.62%</td><td>40.88%</td><td>9.36%</td><td>112</td></tr></tbody>
+        </table>
+        <p class="note">各列都用相同的 200 句，共 2,757 字。字错率（CER）等于替换、删除、插入的总字数除以原文总字数。拒绝整句按全句删除计，插入过多时可超过 100%。末列只统计两人等强的情况。</p></div>
+        <p>两人等强时，按需复核比原系统多写对了 <strong>113 句</strong>，10 位说话人的字错率都下降了。换成等强噪声后，没有一人的字错率下降。原系统的 200 句都有输出，新方案在复核时拒绝了 33 句。</p>
+        <p class="note">按原始错误数计算，两人等强时字错率下降 61.44 个百分点（配对重抽样 95% 区间为 49.38 至 72.43），噪声等强时上升 17.63 个百分点（9.91 至 26.24）。两组都只测了 10 人，干扰者也有重复。</p>
+        <details><summary>七种输入条件的完整结果与抽样方法</summary>
+          <div class="matrix"><table><caption>目标字错率，负值表示目标更轻</caption><thead><tr><th scope="col">干扰与能量比</th><th scope="col">仅 ASR</th><th scope="col">原系统</th><th scope="col">声纹引导</th><th scope="col">按需复核</th><th scope="col">先分离</th></tr></thead><tbody><tr><th scope="row">目标独说</th><td>6.17%</td><td>6.17%</td><td>5.30%</td><td>5.30%</td><td>5.62%</td></tr><tr><th scope="row">噪声 −6 dB</th><td>37.54%</td><td>39.17%</td><td>55.97%</td><td>77.40%</td><td>78.31%</td></tr><tr><th scope="row">噪声 0 dB</th><td>11.32%</td><td>11.32%</td><td>21.18%</td><td>28.94%</td><td>40.88%</td></tr><tr><th scope="row">噪声 +6 dB</th><td>6.60%</td><td>6.60%</td><td>6.64%</td><td>7.44%</td><td>14.94%</td></tr><tr><th scope="row">旁人 −6 dB</th><td>102.79%</td><td>97.46%</td><td>10.70%</td><td>16.61%</td><td>14.29%</td></tr><tr><th scope="row">旁人 0 dB</th><td>71.27%</td><td>68.73%</td><td>5.73%</td><td>7.29%</td><td>9.36%</td></tr><tr><th scope="row">旁人 +6 dB</th><td>24.23%</td><td>24.23%</td><td>2.87%</td><td>3.23%</td><td>6.71%</td></tr></tbody></table></div>
+          <p>本实验沿用此前固定参数后测试的公开语料，每人注册 5 秒，每位目标说话人测试 20 句。10 位测试者与训练复核分类器的 10 人不同。测试者出现在第 02 节的选人实验中，但两项实验使用的句子和注册音互不重复。所有目标句、旁人句和注册句分别抽取。用图 3 的重抽样同时计算每轮按需复核与原系统的字错率之差，取 2.5% 和 97.5% 分位数。此处重新抽样，随机种子与第 04 节补充实验不同，区间端点略有差别。</p>
+          <p>音频为 16 kHz 单声道，起点对齐，较短的一段在末尾补零。按整段能量之比混合，统一缩放至峰值 0.9。两种干扰使用同一批源录音，所以各组可逐句比较。重抽样区间描述本组说话人的差异，未计入模型重训和更换房间的影响。</p>
+          <p>原文与转写统一字符格式，去除标点、空格和标签，保留文字和数字。模型的训练和数字格式化也会影响结果。表中比较整套系统，不能将全部差异归因于声纹特征。<a href="data/interference-summary.json">下载各点数值及区间</a></p>
+        </details>
       </div>
     </section>
     <section id="improvement">
-      <aside><b>05</b><span>分离复核</span></aside>
+      <aside><b>04</b><span>误输出与耗时</span></aside>
       <div class="content">
-        <h2>按需分离语音，复核说话人身份</h2>
-        <p>为了减少整句漏识别，我们先用 B 转写。分类器根据识别器内部的特征和 CAM++ 的声纹相似度，判断注册人是否发声。</p>
-        <p>得分高时保留转写，得分低时丢弃。分数介于两个阈值之间时，用 MossFormer2 分离两条声轨，分别比对注册模板。只要一轨通过验证，就保留 B 的转写。<strong>分离出的声轨只用于核对身份。</strong><a href="#ref-moss">[5]</a></p>
+        <h2>注册人没说话时，系统会不会照样输出？</h2>
+        <p>两人等强时，直接用声纹引导转写的字错率只有 5.73%。但语音助手也会录到只有旁人的片段。我们单独测了 200 段旁人独说和 200 段两名旁人同时朗读的混音。此时应当保持空白，写出一个字也算一次误输出。</p>
+        <p>我们用另外 10 人的录音训练分类器。它根据识别器的内部特征和 CAM++ 相似度判断注册人是否在说话。高分时采用转写，低分时丢弃。分数居中时，用 MossFormer2 把混音分成两轨，任一轨与注册人的相似度达到 0.58 才保留原先的文字。<a href="#ref-moss">[5]</a></p>
+        <figure class="research" id="fig4">
+          <a class="graphic" href="figures/04-cost.svg" target="_blank" aria-label="放大图 4，无目标时的误输出率与有目标时的推理耗时"><img alt="未加入身份复核时，声纹引导在两名旁人说话时误输出 200 次，加入复核后为 3 次。" src="figures/04-cost.svg"></a>
+          <figcaption><span><b>图 4</b> 无目标时的误输出率与有目标时的推理耗时</span><span class="fig-tools"><a href="figures/04-cost.svg" download>SVG ↓</a><a href="figures/04-cost.pdf" download>PDF ↓</a></span></figcaption>
+          <p>(a) 两种条件各 200 次，圆点和方框重合表示两项结果相同。(b) 另取目标与旁人等强的 200 段混音计时。横轴为对数刻度，方框表示 95% 的任务能在这一时间内完成。右侧数字分别以 % 和 ms 计。</p>
+        </figure>
+        <p>只有两名旁人说话时，声纹引导在 200 次中有 200 次误输出，加入复核后降至 3 次。代价是本人开口时也可能被拒绝。两人等强时，复核使字错率从 5.73% 升至 7.29%。</p>
+        <p>200 段等强混音中有 72 段需要分离复核。按需复核的中位耗时为 15.00 毫秒，低于原系统的 27.42 毫秒，但第 95 百分位从 29.03 毫秒增至 202.88 毫秒。需要分离的请求往往要多等一段时间。</p>
+        <p class="note">计时使用 RTX 5070 Ti，缓存注册特征，预热 16 组后随机排列任务和方法顺序。测量从读入内存中的波形到模型返回结果的时间，不含录音、等待静音、网络传输和生成回复。</p>
+        <details><summary>图 4 的原始计数与推理耗时</summary>
+          <div class="matrix"><table><caption>前两列为每 200 次中的误输出次数，后两列单位为毫秒</caption><thead><tr><th scope="col">方法</th><th scope="col">一名旁人</th><th scope="col">两名旁人</th><th scope="col">中位数</th><th scope="col">P95</th></tr></thead><tbody><tr><th scope="row">仅 ASR</th><td>200</td><td>200</td><td>18.52</td><td>20.17</td></tr><tr><th scope="row">原系统</th><td>56</td><td>36</td><td>27.42</td><td>29.03</td></tr><tr><th scope="row">声纹引导</th><td>175</td><td>200</td><td>5.39</td><td>5.83</td></tr><tr><th scope="row">按需复核</th><td>0</td><td>3</td><td>15.00</td><td>202.88</td></tr><tr><th scope="row">先分离</th><td>0</td><td>0</td><td>185.01</td><td>216.45</td></tr></tbody></table></div>
+          <p>仅 ASR 和声纹引导本来没有额外的拒绝机制。这一项测量的是让它们直接承担语音输入任务的表现，不能当作说话人验证模型的误接率。</p>
+        </details>
+        <details><summary>复核模型的训练、阈值与配对检验</summary>
+          <p>下面的补充实验沿用原始代码里的编号。A 是原系统，B 是未经复核的声纹引导。“验证后用 B”指只要原系统的 CAM++ 整段验证通过，就用 B 转写。这组数据来自先前的确认轮。图 3、图 4 复用了其中的公开录音，重新计时，新增了合成噪声对照。两次运行在共同的 1,200 条输入上，原系统、声纹引导及按需复核的逐句编辑数均一致。</p>
         <p>我们用 10 人的录音训练分类器，另用 10 人的录音做了两轮测试。第一轮用于分析错误、选择阈值。确认轮沿用选定的参数，另换一批注册音和测试句。</p>
-        <div class="matrix" id="primary">
+        <div class="matrix" id="previous-results">
           <table>
             <caption>确认轮的转写结果和推理耗时</caption>
             <thead><tr><th>每项 200 次</th><th>原系统</th><th>验证后用 B</th><th>按需复核</th></tr></thead>
@@ -233,13 +272,10 @@
         <p>不加验证，直接用 B 转写，等强混音的字错率更低，只有 5.73%。但在注册人未发声的两组测试中，B 分别有 175 次和 200 次误输出，每组共 200 次。按需复核后，只有一名旁人说话时没有误输出，两名旁人同时说话时有 3 次。</p>
         <h3>分离复核的耗时</h3>
         <p>200 段等强混音中，128 段直接通过，另有 72 段需要分离复核，其中 68 段通过。这 72 段的推理耗时中位数为 176.51 毫秒，远高于全部 200 段的中位数 14.56 毫秒。旁人比本人强 6 dB 时，200 段中有 154 段需要复核，整体中位数升至 162.92 毫秒。</p>
-        <details>
-          <summary>分类器训练、阈值选择与第一轮测试</summary>
           <p>训练集包含 3,200 个任务，其中 1,200 个没有注册人的声音。我们固定语音模型的参数，从识别器中提取编码特征的时间均值和标准差（各 256 维），另取 16 个解码统计量。一个逻辑回归分类器据此判断注册人是否发声。</p>
           <p>第一轮测试中，只用这个分类器筛选 B 的转写时，一名旁人说话的 200 次测试中有 9 次误输出，原系统为 55 次。两名旁人同时说话时，误输出却有 106 次，超过了原系统的 41 次。我们在第二个逻辑回归模型中保留了第一个分类器的分数，另加入两个声纹分数。一个是原始余弦相似度，另一个是在两个向量中都减去训练集单人声纹均值后计算的余弦相似度。</p>
-          <p>B 的转写为空时直接结束。否则，合并后的分数低于 −2.5 时丢弃转写，达到 3 时保留。介于两者之间时，分离两路声音，取两路中较高的声纹相似度，达到 0.58 才保留转写。分数上下界按第一轮分布选择，0.58 沿用第 02 节的单人录音实验结果。</p>
+          <p>B 的转写为空时直接结束。否则，合并后的分数低于 −2.5 时丢弃转写，达到 3 时保留。介于两者之间时，分离两路声音，取两路中较高的声纹相似度，达到 0.58 才保留转写。分数上下界按第一轮分布选择，0.58 沿用第 01 节的单人录音实验结果。</p>
           <p>我们还按确认轮数据重算了直接提高阈值的结果。若整段相似度达到 0.58 才调用 B，两组旁人语音的误输出均为零，但 200 段等强混音只有 87 段有输出，字错率为 54.26%。此项重算未纳入配对检验。</p>
-        </details>
         <figure class="inset routes-figure">
           <figcaption><span id="pair-title">等强混音字错率</span><small>每人 20 次 · 越低越好</small></figcaption>
           <div class="choices" role="group" aria-label="按人核对三项结果">
@@ -272,18 +308,24 @@
             </table>
           </div>
           <p>前五行为字错率，后四行为输出文字的次数。短片段从录音中间截取 1.5 秒，未必包含完整词句。标有星号的一列直接按合并分数判断，阈值 0.9 由训练数据选出。两名旁人同时说话时，该方法有 41 次误输出。按需复核仍有 3 次误输出，这 3 次都因得分高而直接通过，未进入分离复核。</p>
-          <p>两轮各用 610 条公开录音，包括 10 条注册音、200 条目标语音和两组各 200 条干扰语音。抽样时排除了第 04 节用过的 440 条录音。两轮的公开录音互不重叠，使用同一组 10 人和同一批 200 条系统合成回复。本次训练的分类器按说话人划分训练集和测试集，外部模型的预训练语料是否包含这些人尚不清楚。</p>
+          <p>两轮各用 610 条公开录音，包括 10 条注册音、200 条目标语音和两组各 200 条干扰语音。抽样时排除了第 02 节用过的 440 条录音。两轮的公开录音互不重叠，使用同一组 10 人和同一批 200 条系统合成回复。本次训练的分类器按说话人划分训练集和测试集，外部模型的预训练语料是否包含这些人尚不清楚。</p>
           <p>两轮均在同一块 RTX 5070 Ti 上预热 16 组，再对每条录音随机安排各方法的运行顺序。估计区间时，以注册人为单位有放回重抽 20,000 次。双侧配对检验按人交换两种方法的结果，枚举全部 1,024 种组合。三项指标各与两种对照比较，共六次检验，用 Holm 法校正 p 值。</p>
           <p>按等强混音字错率、一名旁人和两名旁人说话时的误输出率排列，按需复核与原系统比较的校正后 p 值依次为 0.0117、0.0117、0.0234。与“验证后用 B”比较，依次为 0.0469、0.0117、0.0234。在后一组比较中，按需复核的字错率低 5.59 个百分点，8 人下降、1 人持平、1 人上升。<a href="data/paired.json">配对统计</a> · <a href="data/routes.json">逐人结果</a></p>
+        </details>
         </details>
       </div>
     </section>
     <section id="project">
-      <aside><b>06</b><span>项目复测</span></aside>
+      <aside><b>05</b><span>项目复测</span></aside>
       <div class="content">
-        <h2>先分离再转写的项目回放测试</h2>
-        <p>我们用第 03 节的 100 组混音测试按需复核方案。系统每次都输出了文字，但同一句话在混音前后的转写没有一次完全相同。单独转写 5 段本人录音时，原系统共输出 120 个字符，按需复核方案只输出 24 个。项目录音没有人工逐字稿，单凭长度无法判断哪份更准确。<a href="data/field-eval.json">六种方法的统计结果</a></p>
-        <p>这次我们保留原系统的 SenseVoiceSmall，在转写前先分离两路语音。CAM++ 选出与注册模板更相似的一轨交给识别器。两轨相似度都低于 0.58 时，跳过转写。</p>
+        <h2>助手播放回复时，能否保留使用者的话？</h2>
+        <p>我们用一位使用者的 5 段录音做回放，每段各配 20 条不同的系统合成回复，两路等强。按需复核在这 100 组里都有输出，却没有一次和它单独转写本人录音的结果完全一致。单独转写 5 段原音时，它只输出了 24 个字，原系统输出了 120 个字。</p>
+        <p>项目录音没有逐字标注，无法据此判断哪一份更准确。为了看清分离语音本身的作用，我们固定使用原来的 SenseVoiceSmall，先将两路声音分开，再用 CAM++ 选出与注册人最相似的一轨转写。</p>
+        <figure class="research" id="fig5">
+          <a class="graphic" href="figures/05-spectra.svg" target="_blank" aria-label="放大图 5，同一段混音分离前后的声谱图"><img alt="上方为甲乙混音，中间和下方是分离后的两条声轨。甲在约 3 秒时结束，乙仍在说话。" src="figures/05-spectra.svg"></a>
+          <figcaption><span><b>图 5</b> 同一段混音分离前后的声谱图</span><span class="fig-tools"><a href="figures/05-spectra.svg" download>SVG ↓</a><a href="figures/05-spectra.pdf" download>PDF ↓</a></span></figcaption>
+          <p>第 18 对公开录音中，约 3 秒后甲已停下，乙仍在说话。颜色越亮表示幅度越大。三段试听音频分别做过峰值归一化，共用一个 0 dB 参考值。Hann 窗长 25 ms，帧移 5 ms，512 点傅里叶变换。</p>
+        </figure>
         <figure class="inset track-demo">
           <figcaption><span>分离前后的声音</span><small>第 18 组 · 0 dB</small></figcaption>
           <div class="track-list">
@@ -298,14 +340,11 @@
           <p class="reading">甲、乙两轨来自同一段混音，数值为各自与注册模板的余弦相似度。SenseVoiceSmall 的两份转写均与原文一致。可与<a href="#demo">混合前的原音</a>对照试听。</p>
           <div class="audio-status" role="status"></div>
         </figure>
-        <p class="note">试听样例取自公开普通话语料。下表使用项目录音和系统合成回复，仅公布统计结果。</p>
-        <h3>系统回复对转写结果的影响</h3>
-        <p>这次比较统一以原系统单独转写本人语音的结果为参照。第一批 100 组混音中，原系统有 1 组转写与参照完全相同。先用 TDANet 分离再转写，有 23 组完全相同，用 MossFormer2 则有 39 组。我们保留这 5 段本人语音，另选 100 条回复复测。<a href="#ref-tda">[6]</a></p>
-        <p>字符改动比例等于混音转写与参照文本之间的编辑次数除以参照总字数。<strong>参照文本也可能有错，因此这个比例不能当作字错率。</strong></p>
+        <p>我们保留这 5 段录音，换 100 条回复复测。把原系统在本人独说时的转写作为参照，计算混入回复后改了多少字。<strong>字符改动比例衡量转写是否稳定，参照文本本身也可能有错。</strong></p>
         <figure class="replay" id="field-results">
-          <figcaption>第二批回放结果，100 组等强混音</figcaption>
+          <figcaption>表 2　项目录音的第二批回放结果（100 组等强混音）</figcaption>
           <table>
-            <thead><tr><th>分离方法</th><th>原系统</th><th>TDANet</th><th>MossFormer2</th></tr></thead>
+            <thead><tr><th>测量指标</th><th>原系统</th><th>TDANet</th><th>MossFormer2</th></tr></thead>
             <tbody>
               <tr><th>字符改动比例 ↓</th><td>89.33%</td><td>11.29%</td><td>7.50%</td></tr>
               <tr><th>完全一致 ↑</th><td>0 句</td><td>21 句</td><td>37 句</td></tr>
@@ -315,16 +354,19 @@
             </tbody>
           </table>
         </figure>
+        <p class="note">以 2,400 个参照字符计算，原系统有 2,144 处改动，使用 MossFormer2 分离后有 180 处。两种分离方法各有 2 次没有输出，按整句删除计。声轨还原度以混音前的原声为参照。<a href="#ref-tda">[6]</a><a href="#ref-sisdr">[7]</a></p>
+        <details><summary>两批回放、声轨还原度与不同分离模型</summary>
+        <h3>本人说话时混入系统回复</h3>
+        <p>我们用注册录音的前 5 秒建立临时模板，再从后续录音中取出互不重叠的 5 段，每段 5 秒。每段分别与 20 条不同的系统回复混合，共得到 100 组样本。</p>
+        <p>单独播放这 100 条回复，没有一条通过验证。加入本人语音后，两路声音等强时，100 组全部通过。系统回复比本人强 6 dB 时，仍有 79 组通过。这些混音中都有本人的声音。即使验证通过，也无法判断转写里保留了谁的话。为此，我们又选了一批有逐字标注的录音。</p>
+        <p>这次比较统一以原系统单独转写本人语音的结果为参照。第一批 100 组混音中，原系统有 1 组转写与参照完全相同。先用 TDANet 分离再转写，有 23 组完全相同，用 MossFormer2 则有 39 组。我们保留这 5 段本人语音，另选 100 条回复复测。<a href="#ref-tda">[6]</a></p>
         <p class="note">每段本人语音与 20 条不同的回复混合。单独播放这些回复，三种方法均未输出文字。混入本人语音后，两种分离方法各有 2 次未输出文字。计时不含采集和静音检测。<a href="data/field-tracks.json">首批结果</a> · <a href="data/field-repeat.json">第二批结果</a></p>
         <p>第二批参照文本共 2,400 个字符。原系统的混音转写与参照相差 2,144 处，使用 MossFormer2 后减至 180 处。TDANet 的改动比例略高，但每组推理耗时的中位数比 MossFormer2 短约 81 毫秒。</p>
-        <details>
-          <summary>字符改动比例、声轨还原度与样本范围</summary>
           <p>未输出文字时按整句删除计。第二批测试在每次推理前固定随机种子，三种方法使用相同的参照文本。分离也会影响原本只有本人说话的录音。5 段单人录音经过 MossFormer2 分离后，有 4 段转写与原系统完全一致。</p>
           <p>混音前的本人录音可作为声轨还原度的参照。我们用尺度不变信号失真比（SI-SDR）衡量两者的差别。先去掉波形均值，把选中的声轨投影到本人原始声轨上，再计算投影能量与残差能量之比，换算成分贝。数值越高，残留的干扰和失真越少。计算时保留了未通过声纹验证的候选声轨。<a href="#ref-sisdr">[7]</a></p>
           <p>两批实验使用同一条注册录音，前 5 秒建立模板，后续 5 段用于测试。第二批排除首批回复，从时长超过 6 秒的其余录音中抽取，每条只取前 5 秒。两批各有 100 种干扰条件，注册人始终只有一位。混音在软件中完成，未经过扬声器和麦克风。</p>
-        </details>
-        <h3>在有逐字标注的普通话录音上复测</h3>
-        <p>我们用第 05 节确认轮的录音，重新运行原系统和先分离再转写的方案。200 段等强混音中，使用 MossFormer2 分离后，字错率从 68.73% 降至 9.39%，整句正确的从 11 句增加到 112 句。将普通话目标句与系统回复混合时，字错率从 112.26% 降至 6.82%。</p>
+        <h3>前一次分离实验的公开语料结果</h3>
+        <p>这项对照早于图 3 的实验。两次使用相同的录音，解码前固定随机种子的方法不同，个别转写有差异。200 段等强混音中，使用 MossFormer2 分离后，字错率从 68.73% 降至 9.39%，整句正确的从 11 句增加到 112 句。将普通话目标句与系统回复混合时，字错率从 112.26% 降至 6.82%。</p>
         <div class="matrix">
           <table>
             <caption>语音分离用于身份复核或转写时的结果</caption>
@@ -339,17 +381,22 @@
             </tbody>
           </table>
         </div>
-        <p class="note">两种方案都使用 MossFormer2，区别在于按需复核只用分离结果验证身份，先分离再转写则将选中的声轨交给识别器。两批测试共用 1,800 份输入，分别计时。追加测试在每次推理前固定随机种子，原系统个别结果略有波动。表中比较未纳入第 05 节的六项检验。<a href="data/tracks.csv">追加测试数据</a> · <a href="data/tracks-summary.json">九种场景汇总</a></p>
+        <p class="note">两种方案都使用 MossFormer2，区别在于按需复核只用分离结果验证身份，先分离再转写则将选中的声轨交给识别器。两批测试共用 1,800 份输入，分别计时。追加测试在每次推理前固定随机种子，原系统个别结果略有波动。表中比较未纳入第 04 节的六项检验。<a href="data/tracks.csv">追加测试数据</a> · <a href="data/tracks-summary.json">九种场景汇总</a></p>
+        </details>
       </div>
     </section>
     <section id="conclusion">
-      <aside><b>07</b><span>结论</span></aside>
-      <div class="content" id="verdict">
-        <h2>实验结论与适用范围</h2>
-        <p>在 662 条系统回复的离线回放中，正常加载声纹模板后，没有一个片段触发转写。两人同时说话时，原系统即使正确验证了注册人的身份，仍可能在一句转写中混入两个人的话。</p>
-        <p>在 200 段等强普通话混音中，原系统有 11 句转写完全正确。改用声纹引导转写并按需复核后，整句正确的增加到 124 句。推理耗时中位数从 28.50 毫秒降至 14.56 毫秒，但 P95 从 30.32 毫秒升至 202.08 毫秒。</p>
-        <p>对于助手外放回复时的语音输入，我们建议保留原识别器，试用先分离再转写的方案。它在项目回放中更能保留混音前的转写，但会增加等待时间，还可能改变单人录音的转写结果。</p>
-        <p class="note">两种方案都只做了离线测试，日常使用的程序仍沿用原系统。要估计实际误发率，还需在使用者同意后采集并标注麦克风录音，用同一批输入比较每小时误发次数、本人漏句率、字错率，以及从说完到文字显示的时间。</p>
+      <aside><b>06</b><span>结论</span></aside>
+      <div class="content">
+        <h2>这项改进适合哪些语音输入？</h2>
+        <div id="verdict">
+        <p><strong>只有注册人在说话。</strong>原系统与直接使用 ASR 的字错率均为 6.17%。原系统放行了全部 200 句，所以两种方法逐句输出相同。这只能说明 CAM++ 在这批录音里没有造成漏句。</p>
+        <p><strong>一个人说话，背景有噪声。</strong>在等强合成噪声中，仅用 ASR 的字错率是 11.32%，声纹引导为 21.18%，再加复核升至 28.94%。对这类输入，保留原系统更合适。</p>
+        <p><strong>两个人同时说话。</strong>目标说话人 ASR 可以根据注册声纹转写音量较轻的人。目标与旁人等强时，原系统在 200 句中写对 11 句，按需复核写对 124 句。目标比旁人轻 6 dB 时，先分离的字错率为 14.29%，按需复核为 16.61%。</p>
+        <p><strong>助手正在外放。</strong>项目录音中，先分离再用原识别器转写，结果更接近本人独说时的转写。但这里只测过一位注册人，混音由软件合成，尚未经过真实房间和麦克风。</p>
+        <p>桌面端已修正模板路径，加入等待期间的验证和启动预热。在 662 条系统合成回复的离线回放中，模板缺失时会调用转写 1,849 次，正常加载后为 0 次。回放用计数器代替实际转写。</p>
+        <p class="note">这两种新方案都只做了离线实验，日常使用的程序仍沿用原系统。要判断日常使用效果，还需在征得同意后标注真实对话，统计每小时误发次数、本人漏句率和从说完到文字显示的时间。</p>
+        </div>
       </div>
     </section>
     <section id="methods">
@@ -358,13 +405,13 @@
         <h2>数据、代码与参考文献</h2>
         <p>实验包提供逐条测量数据、复算脚本、用公开语料训练的两个分类器和试听样例。项目中的个人录音、声纹模板、合成回复原音和完整对话未公开。</p>
         <div class="downloads">
-          <a href="data/trials.csv" download>首轮架构对照 <small>CSV ↓</small></a>
-          <a href="data/summary.json" download>首轮分场景统计 <small>JSON ↓</small></a>
+          <a href="figures/report.pdf" download>研究报告 · A4 排版 <small>PDF ↓</small></a>
+          <a href="data/figures.zip" download>五幅插图 · SVG 与 PDF <small>ZIP ↓</small></a>
+          <a href="data/switch-pairs.csv" download>选人实验配对表 <small>CSV ↓</small></a>
+          <a href="data/interference.csv" download>干扰实验逐条数据 <small>CSV ↓</small></a>
+          <a href="data/interference-summary.json" download>统计值与置信区间 <small>JSON ↓</small></a>
           <a href="data/experiments.zip" download>复现实验包 <small>ZIP ↓</small></a>
           <a href="https://github.com/pwicdsummer/mako-agent-report/tree/main/voiceprint/methods">实验说明与代码 <small>GitHub ↗</small></a>
-          <a href="data/confirm.csv" download>改进方案逐条数据 <small>CSV ↓</small></a>
-          <a href="data/confirm-summary.json" download>九种场景统计 <small>JSON ↓</small></a>
-          <a href="data/paired.json" download>配对检验结果 <small>JSON ↓</small></a>
           <a href="data/field-repeat.json" download>项目回放复测 <small>JSON ↓</small></a>
         </div>
         <ol class="sources">
@@ -376,11 +423,16 @@
           <li id="ref-tda"><a href="https://github.com/JusperLee/TDANet">Li 等 · TDANet 语音分离</a> <span>ICLR 2023</span> · <a href="https://huggingface.co/JusperLee/TDANetBest-2ms-LRS2">LRS2 权重</a></li>
           <li id="ref-sisdr"><a href="https://arxiv.org/abs/1811.02508">Le Roux 等 · 尺度不变信号失真比 SI-SDR</a> <span>2018</span></li>
         </ol>
+        <p class="online"><a href="https://pwicdsummer.github.io/mako-agent-report/voiceprint/">网页与实验数据　pwicdsummer.github.io/mako-agent-report/voiceprint/</a></p>
         <p class="note">项目资料包括桌面端监听与注册代码、10 月 12 日的启动测试记录、4 月 28 日至 12 月 16 日的对话记录和本次离线复测结果。<a href="data/field-summary.json">对话统计</a> · <a href="data/desktop-summary.json">桌面回放</a> · <a href="data/playback.json">注册录音混合测试</a></p>
       </div>
     </section>
   </article>
 </main>
-<footer class="wrap"><span>人工智能导论　/　2026.12.17</span><button id="print">打印报告</button><a href="#top">回到顶部 ↑</a></footer>
+<dialog id="zoom" aria-labelledby="zoom-title">
+  <div class="zoom-bar"><span id="zoom-title"></span><button id="fit" type="button">适应窗口</button><button id="close" aria-label="关闭大图">×</button></div>
+  <div class="zoom-view"><img src="assets/mark.svg" alt=""></div>
+</dialog>
+<footer class="wrap"><span>人工智能导论　/　2026.12.31</span><button id="print">打印报告</button><a href="#top">回到顶部 ↑</a></footer>
 </body>
 </html>

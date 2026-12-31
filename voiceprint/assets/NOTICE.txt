@@ -25,3 +25,9 @@ https://github.com/google/fonts/tree/main/ofl/notosanssc
 See NotoSerifSC-LICENSE.txt and NotoSansSC-LICENSE.txt under SIL Open Font License 1.1.
 
 卷首插图为本报告用 OpenAI ImageGen 生成的概念插画，不代表语料中的真实说话人。
+
+noise-demo.wav illustrates the matched-noise procedure using the public listening
+copies a.wav and b.wav (pair 18). The phase of each positive frequency bin of b
+except Nyquist was randomized (NumPy default_rng, seed 20261231, uniform over
+[-pi,pi]), then it was mixed with a at 0 dB, peak-normalized to 0.9 and saved as
+16-bit PCM. This listening example is separate from the scored trials in Figure 3.

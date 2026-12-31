@@ -26,10 +26,6 @@ function updatePage(){
 addEventListener('scroll',updatePage,{passive:true});
 updatePage();
 $('#print').onclick=()=>window.print();
-let folded=[];
-addEventListener('beforeprint',()=>{folded=all('details:not([open])');folded.forEach(d=>d.open=true)});
-addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
-
 for(const plot of all('.timeplot')){
   const offsets=plot.dataset.offsets.split(',').map(Number);
   for(let x=0;x<=24;x+=6){
@@ -103,7 +99,7 @@ function playback(){
     const isMix=b.dataset.audio==='mix';
     const track=b.dataset.audio.startsWith('track-');
     const subject=track?'分离后的'+(b.dataset.audio==='track-a'?'甲':'乙'):isMix?'双人混音':name+'的原音';
-    const label=(active?'暂停':isMix||track?'试听':'单听')+subject;
+    const label=b.dataset.label?(active?'暂停':'试听')+b.dataset.label:(active?'暂停':isMix||track?'试听':'单听')+subject;
     b.setAttribute('aria-label',label);
     if(b.querySelector('.play-name')) b.querySelector('.play-name').textContent=label;
   }
@@ -135,17 +131,17 @@ function selectTarget(n){
   all('[data-person]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.person===n));
   const v=sample.people[n],name=n?'乙':'甲';
   $('#demo-id').textContent='第 '+sample.pair+' 组 · 0 dB';
-  const result=[['目标原文 · '+name,v.ref],['A　原系统',v.cosine>=.3?v.sense:'未通过验证'],['B　声纹调制',v.film],['C　交叉注意力',v.attn]];
+  const result=[['目标原文 · '+name,v.ref],['原系统',v.cosine>=.3?v.sense:'未通过验证'],['声纹引导',v.film]];
   const words=$('#words');
   words.replaceChildren();
   result.forEach(([label,value],i)=>{
     const dt=document.createElement('dt'),dd=document.createElement('dd'),meta=document.createElement('small');
     dt.textContent=label;dd.textContent=value||'无输出';
     if(i===1)meta.textContent='余弦 '+v.cosine.toFixed(3);
-    else if(i>1)meta.textContent=value===v.ref?'与原文相同':(i===2?v.film_edits:v.attn_edits)+' 处编辑';
+    else if(i>1)meta.textContent=value===v.ref?'与原文相同':v.film_edits+' 处编辑';
     dd.append(meta);words.append(dt,dd);
   });
-  $('#interpretation').textContent=sample.note;
+  $('#interpretation').textContent='两次输入的混音完全相同。原系统的声纹得分变了，文字没变。声纹引导两次都写对了目标句。这里展示的是预先测得的结果。';
   playback();
 }
 all('[data-person]').forEach(b=>b.onclick=()=>selectTarget(+b.dataset.person));
@@ -205,3 +201,23 @@ function showPairs(){
 all('[data-endpoint]').forEach(b=>b.onclick=()=>{endpoint=b.dataset.endpoint;showPairs()});
 all('[data-baseline]').forEach(b=>b.onclick=()=>{baseline=Number(b.dataset.baseline);showPairs()});
 showPairs();
+
+const zoom=$('#zoom'), view=$('.zoom-view'), figure=view.querySelector('img');
+function zoomFit(fit) {
+  view.classList.toggle('fit',fit);
+  $('#fit').textContent=fit?'放大':'适应窗口';
+  view.scrollTo(0,0);
+}
+for(const link of all('.graphic')) link.addEventListener('click',event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!zoom.showModal)return;
+  event.preventDefault();
+  figure.src=link.href;
+  figure.alt=link.querySelector('img').alt;
+  $('#zoom-title').textContent=link.nextElementSibling.firstElementChild.textContent;
+  zoom.showModal();
+  zoomFit(false);
+  $('#close').focus();
+});
+$('#fit').onclick=()=>zoomFit(!view.classList.contains('fit'));
+$('#close').onclick=()=>zoom.close();
+zoom.onclick=e=>{if(e.target===zoom)zoom.close()};

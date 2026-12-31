@@ -62,7 +62,9 @@ python methods/verification.py aishell.parquet cam .
 
 ## 复现改进方案
 
-先看 [确认轮逐条数据](../data/confirm.csv)。第 05 节的所有方法都在同一输入上实际运行。用以下命令可以从 CSV 检查分组、放行规则、汇总值和配对检验，无需显卡。
+主文中图 3、4 与表 1 的数据见 [干扰实验](../data/interference.csv)，运行 `python methods/compare_interference.py` 即可核对。选人实验和绘图步骤见[文末说明](#补充对照与图-15)。
+
+核对改进方案时可查看 [确认轮逐条数据](../data/confirm.csv)。第 04 节附表的各项对照都使用相同的输入。用以下命令可以从 CSV 检查分组、放行规则、汇总值和配对检验，无需显卡。
 
 ```bash
 python methods/check_improvement.py
@@ -114,7 +116,7 @@ python methods/dual.py aishell.parquet data cam methods dual-local.json
 
 冻结原模型。分类器 d 读取末层编码器 256 维时间均值、256 维标准差和 16 个 CTC 统计量，用标准化、类别平衡的逻辑回归预测本人是否发声。按 trial 模 5 在训练部分交叉拟合，同一原音的各种变体在同一折。d 的开发阈值使漏检率与误检率之和最低。e 输入是裁剪到 [−6, 6] 的 d 折外分数、原始余弦和去掉训练集本人独说均值后重新归一化的余弦。开发阶段按漏检率加两倍误检率选择 e 的阈值。权重二是对常开麦克风干扰成本的主观设定。开发折用于选参数，不能替代确认轮。公开参数仅取自公开语料，未用任何项目个人语音拟合。
 
-用本地录音复测第 03 节的 100 组混音，可运行下列命令。输出见 `field-eval.json`，只记录每种方法相对自身单独输入时的稳定性。五段本人音频各复用 20 次，干净输出为空时不算一致。edit_ratio 为编辑总数除以相应非空干净输出的总字数，不代表相对人工真值的 CER。
+用本地录音复测第 05 节的 100 组混音，可运行下列命令。输出见 `field-eval.json`，只记录每种方法相对自身单独输入时的稳定性。五段本人音频各复用 20 次，干净输出为空时不算一致。edit_ratio 为编辑总数除以相应非空干净输出的总字数，不代表相对人工真值的 CER。
 
 ```bash
 python methods/field_eval.py cam sense methods data/presence.json data/dual.json methods reference.wav replies
@@ -130,9 +132,9 @@ python methods/field_eval.py cam sense methods data/presence.json data/dual.json
 
 论文与代码见 [CAM++](https://arxiv.org/abs/2303.00332)、[SenseVoice](https://github.com/FunAudioLLM/SenseVoice)、[Unified Target-Speaker ASR](https://arxiv.org/abs/2609.33853)。试听音频的来源、加工方式与 Apache 2.0 许可见站点的 [NOTICE](https://pwicdsummer.github.io/mako-agent-report/voiceprint/assets/NOTICE.txt)。
 
-## 第 06 节 · 分离后选人，再转写
+## 第 05 节 · 分离后选人，再转写
 
-这条路径直接保留项目的 SenseVoiceSmall。全段单通道混音经双人分离后，对两轨分别计算 CAM++ 余弦，取分数更高的那条作为候选。分数不足 0.58 就返回空串。与第 05 节不同，ASR 真正接收分离后的音频。分离和判断不使用原始独立音轨。运行以下命令需要按前文准备好 CAM++、SenseVoiceSmall、MossFormer2 及软件环境。TDANet 用于第二条命令和项目回放比较。
+这条路径直接保留项目的 SenseVoiceSmall。全段单通道混音经双人分离后，对两轨分别计算 CAM++ 余弦，取分数更高的那条作为候选。分数不足 0.58 就返回空串。在第 04 节的按需复核中，分离结果只用于身份验证。这里识别器接收分离后的音频。分离和判断不使用原始独立音轨。运行以下命令需要按前文准备好 CAM++、SenseVoiceSmall、MossFormer2 及软件环境。TDANet 用于第二条命令和项目回放比较。
 
 ```bash
 python methods/prepare_tda.py
@@ -146,8 +148,72 @@ python methods/field_tracks.py cam sense methods reference.wav replies
 python methods/field_tracks.py cam sense methods reference.wav replies --repeat
 ```
 
-- `listen_tracks.py` 使用第 04 节第 18 组的公开原始浮点混音，不接受项目语音。试听结果对应 `data/listen.json` 和 `assets/track-a.wav`、`assets/track-b.wav`。网页端不上传或采集声音。
-- `evaluate_tracks.py` 复用第 05 节确认轮的波形，属于观察主结果后追加的描述性对照。提供 `--tts replies` 时再加入 200 个等强回复混音。a 重新运行现有系统，h 表示 MossFormer2 分离、选人后转写，h_peak 为两路中较高的余弦分数。随机打乱次序，同一轮的 a、h 每次调用前都固定随机种子。考虑到重新运行与解码的细小波动，以 `tracks.csv` 中同轮的 a 为准。该组数据不进入六项假设检验。
-- `field_tracks.py` 首批选样与 `field_eval.py` 相同。第二批从时长超过 6 秒、且未参与首批的文件中另抽 100 个。两批固定同一位本人的 5 段，每段各配 20 条回复。首批只在进程开始固定种子，原系统单听本人时重复调用也出现 1 句变化。为控制这种波动，第二批每次调用前都用 20261217 固定种子。两批中的混音均以当轮原系统单听本人时的转写为共同参考。它与第 05 节按每个模型自己的干净转写计算的一致性分母不同。两批汇总分别为 `data/field-tracks.json` 和 `data/field-repeat.json`。
+- `listen_tracks.py` 使用第 02 节第 18 组的公开原始浮点混音，不接受项目语音。试听结果对应 `data/listen.json` 和 `assets/track-a.wav`、`assets/track-b.wav`。网页端不上传或采集声音。
+- `evaluate_tracks.py` 复用第 04 节确认轮的波形，属于观察主结果后追加的描述性对照。提供 `--tts replies` 时再加入 200 个等强回复混音。a 重新运行现有系统，h 表示 MossFormer2 分离、选人后转写，h_peak 为两路中较高的余弦分数。随机打乱次序，同一轮的 a、h 每次调用前都固定随机种子。考虑到重新运行与解码的细小波动，以 `tracks.csv` 中同轮的 a 为准。该组数据不进入六项假设检验。
+- `field_tracks.py` 首批选样与 `field_eval.py` 相同。第二批从时长超过 6 秒、且未参与首批的文件中另抽 100 个。两批固定同一位本人的 5 段，每段各配 20 条回复。首批只在进程开始固定种子，原系统单听本人时重复调用也出现 1 句变化。为控制这种波动，第二批每次调用前都用 20261217 固定种子。两批中的混音均以当轮原系统单听本人时的转写为共同参考。它与第 04 节按每个模型自己的干净转写计算的一致性分母不同。两批汇总分别为 `data/field-tracks.json` 和 `data/field-repeat.json`。
 - 每次先用 [MossFormer2](https://arxiv.org/abs/2312.11825)（BF16）或 [TDANetBest](https://huggingface.co/JusperLee/TDANetBest-2ms-LRS2)（FP32）分离，再用相同的 CAM++ 和识别器。每一路恢复至混音的均方根幅度。按 [SI-SDR](https://arxiv.org/abs/1811.02508) 比较选中的候选波形和已知干净原音，包括未通过阈值的样本。相同波形在不同软件版本、随机种子和硬件下可能有细微数值差异。
 - 所有本地混音实验只输出分组统计。未公开个人音轨、项目回复、原始文字或注册向量。在用的桌面监听器没有改动。
+
+## 补充对照与图 1–5
+
+以下命令仍从含 `methods/`、`data/` 和 `assets/` 的目录执行。两项对照均使用公开的 AISHELL-1 录音，无需个人录音或项目合成回复。
+
+### 同一混音更换注册人
+
+首轮与复测各核对 1,000 条公开任务。每轮 100 对原音，每对生成 1 段等强混音和 2 段相差 6 dB 的混音，两人轮流作为目标。同一波形分别推理两次，得到每轮 300 行配对结果。等强时 L、R 按测试句编号排序，相差 6 dB 时 L 为较响者。两份输出逐字比较前经过 `evaluate.text` 规范化。按未除以句长的编辑距离判断更接近哪份原文，平局和空输出单列。只有相对指定原文零编辑才算整句正确。
+
+用 Python 标准库即可从配对表复算汇总。首轮另有 200 条合成回复任务，配对时已排除。
+
+```bash
+python - <<'PY'
+import csv, json
+from methods.switch_analysis import summary
+for name, skipped in [('switch', 200), ('switch-repeat', 0)]:
+    with open(f'data/{name}-pairs.csv') as f:
+        rows = [{k: v if k == 'case' else int(v) for k, v in r.items()} for r in csv.DictReader(f)]
+    assert len(rows) == 300 and summary(rows, skipped) == json.load(open(f'data/{name}-summary.json'))
+    print(name, 'OK')
+PY
+```
+
+原始任务表只记录长度和编辑数，无法据此判断两份文字是否相同。要重新逐字核验，按前文准备模型，用同一次运行的 `--debug` 文本和 CSV 生成配对表。以下命令不加载合成回复，首轮 `excluded_playback` 也为 0。
+
+```bash
+python methods/evaluate.py aishell.parquet cam sense methods --debug public-decodes.json
+python methods/switch_analysis.py public-decodes.json trials.csv --prefix rerun/switch
+python methods/evaluate.py aishell.parquet cam sense methods --repeat --debug repeat-decodes.json
+python methods/switch_analysis.py repeat-decodes.json repeat.csv --prefix rerun/switch-repeat
+```
+
+### 旁人语音与匹配噪声
+
+`interference.py` 复用确认轮的 10 人，每人 20 组。每组保留本人独说、仅一名旁人、仅两名旁人三种条件，再将同一目标句分别与旁人语音和匹配噪声按 +6、0、−6 dB 混合，共 9 种条件、1,800 次任务。噪声由同一旁人录音随机化傅里叶相位生成，保留整段幅度谱、时长和能量。每组三档强度复用同一噪声。这个对照同时改变了声音的时间结构，无法单独估计语义的影响。
+
+五种方法在同一批输入上重新运行。依次用 `raw`、`a`、`b`、`f`、`h` 表示仅用 SenseVoiceSmall、原系统、声纹引导、按需复核和先分离再选人。仅旁人发声时统计非空输出次数。其余条件按总参考字数计算 CER，按注册人整组有放回重抽 20,000 次，报告每种方法各自的 95% 分位数区间。f_minus_a 表示按需复核减原系统的字错率差（百分点），按未取整的总编辑数计算。每次按人配对重抽样，取差值分布的 2.5% 和 97.5% 分位数。lower 记录错误数下降的人数，rejected_at_review 记录进入分离复核后被拒绝的句数。这项追加对照不计入前述六项检验。
+
+第一组命令用标准库核对任务编号、原音配对和输出规则，复算包内汇总。第二组命令使用前文的 CUDA 环境和 MossFormer2 重新推理。`next_data.generate` 从包内 `trials.csv`、`repeat.csv` 和 `heldout.csv` 读取公开录音编号，排除早期轮次的原音。`confirm.csv` 供复算时核对配对关系。
+
+```bash
+python methods/compare_interference.py data > interference-check.json
+python -c "import json; assert json.load(open('interference-check.json')) == json.load(open('data/interference-summary.json'))"
+
+mkdir -p rerun
+cp data/confirm.csv rerun/
+python methods/interference.py aishell.parquet cam sense methods methods data --out rerun/interference.csv
+python methods/compare_interference.py rerun > rerun/interference-summary.json
+```
+
+### 从公开结果绘图
+
+绘图无需显卡。图 2 读取首轮 `data/switch-summary.json`，图 3、4 使用 `data/interference-summary.json`，图 5 使用 `assets/` 中的 `mix.wav`、`track-a.wav` 和 `track-b.wav`。本次绘图环境为 Python 3.12.14，依赖版本如下。中文使用 [Google Fonts 的 Noto Sans SC 可变字体](https://github.com/google/fonts/tree/main/ofl/notosanssc)，按 [SIL OFL 1.1](../assets/NotoSansSC-LICENSE.txt) 授权。脚本生成 440 和 650 两种字重。
+
+```bash
+python3.12 -m venv tmp/sv-paper/.venv
+PLOT=tmp/sv-paper/.venv/bin/python
+"$PLOT" -m pip install matplotlib==3.11.2 numpy==2.6.0 scipy==1.18.1 fonttools==4.69.1
+curl -fL --retry 3 -o tmp/sv-paper/NotoSansSC.ttf 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf'
+"$PLOT" methods/figure_fonts.py tmp/sv-paper/NotoSansSC.ttf tmp/sv-paper/fonts
+"$PLOT" methods/paper_figures.py tmp/sv-paper/fonts
+```
+
+默认将图 1–5 的 PDF 和 SVG 写入 `figures/`。可用 `--only 25` 单独重绘图 2 和图 5，用 `--preview tmp/sv-paper/preview` 另存 PNG 预览。

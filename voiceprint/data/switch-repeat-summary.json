@@ -1,0 +1,151 @@
+{
+  "checked_public_trials": 1000,
+  "excluded_playback": 0,
+  "gate_threshold": 0.3,
+  "distance": "Raw character Levenshtein distance, no length normalization",
+  "comparison": "Strictly closer to L, strictly closer to R, tie or empty output. Not accuracy.",
+  "exact": "Zero edits to the designated reference after evaluate.text normalization",
+  "sense": "Ungated SenseVoice, evaluated even for rejected signals",
+  "gate_sense": "SenseVoice when the gate opens, empty output otherwise",
+  "film": "Enrollment-conditioned E1 without an external acceptance threshold",
+  "equal": {
+    "roles": "L=first, R=second by test ID",
+    "waveforms": 100,
+    "both_open": 80,
+    "one_open": 20,
+    "neither_open": 0,
+    "sense": {
+      "same": 100,
+      "changed": 0,
+      "both_exact": 0,
+      "one_exact": 17,
+      "neither_exact": 83,
+      "enroll_l": {
+        "closer_l": 58,
+        "closer_r": 38,
+        "tie": 4,
+        "exact": 14,
+        "empty": 0
+      },
+      "enroll_r": {
+        "closer_l": 58,
+        "closer_r": 38,
+        "tie": 4,
+        "exact": 3,
+        "empty": 0
+      }
+    },
+    "film": {
+      "same": 0,
+      "changed": 100,
+      "both_exact": 41,
+      "one_exact": 37,
+      "neither_exact": 22,
+      "enroll_l": {
+        "closer_l": 100,
+        "closer_r": 0,
+        "tie": 0,
+        "exact": 64,
+        "empty": 0
+      },
+      "enroll_r": {
+        "closer_l": 1,
+        "closer_r": 99,
+        "tie": 0,
+        "exact": 55,
+        "empty": 0
+      }
+    },
+    "gate_sense": {
+      "same": 80,
+      "changed": 20,
+      "both_exact": 0,
+      "one_exact": 17,
+      "neither_exact": 83,
+      "enroll_l": {
+        "closer_l": 57,
+        "closer_r": 33,
+        "tie": 4,
+        "exact": 14,
+        "empty": 6
+      },
+      "enroll_r": {
+        "closer_l": 44,
+        "closer_r": 38,
+        "tie": 4,
+        "exact": 3,
+        "empty": 14
+      }
+    }
+  },
+  "six_db": {
+    "roles": "L=louder, R=quieter",
+    "waveforms": 200,
+    "both_open": 123,
+    "one_open": 77,
+    "neither_open": 0,
+    "sense": {
+      "same": 200,
+      "changed": 0,
+      "both_exact": 0,
+      "one_exact": 72,
+      "neither_exact": 128,
+      "enroll_l": {
+        "closer_l": 188,
+        "closer_r": 9,
+        "tie": 3,
+        "exact": 72,
+        "empty": 0
+      },
+      "enroll_r": {
+        "closer_l": 188,
+        "closer_r": 9,
+        "tie": 3,
+        "exact": 0,
+        "empty": 0
+      }
+    },
+    "film": {
+      "same": 0,
+      "changed": 200,
+      "both_exact": 57,
+      "one_exact": 107,
+      "neither_exact": 36,
+      "enroll_l": {
+        "closer_l": 200,
+        "closer_r": 0,
+        "tie": 0,
+        "exact": 141,
+        "empty": 0
+      },
+      "enroll_r": {
+        "closer_l": 0,
+        "closer_r": 199,
+        "tie": 1,
+        "exact": 80,
+        "empty": 0
+      }
+    },
+    "gate_sense": {
+      "same": 123,
+      "changed": 77,
+      "both_exact": 0,
+      "one_exact": 72,
+      "neither_exact": 128,
+      "enroll_l": {
+        "closer_l": 188,
+        "closer_r": 8,
+        "tie": 3,
+        "exact": 72,
+        "empty": 1
+      },
+      "enroll_r": {
+        "closer_l": 112,
+        "closer_r": 9,
+        "tie": 3,
+        "exact": 0,
+        "empty": 76
+      }
+    }
+  }
+}

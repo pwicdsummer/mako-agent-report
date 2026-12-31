@@ -37,6 +37,8 @@
 
 [重叠语音中的声纹识别与转写](https://pwicdsummer.github.io/mako-agent-report/voiceprint/)
 
-报告记录了语音助手误接旁人语音的两次案例，并用 662 条系统合成回复复测桌面端的声纹验证。在 AISHELL-1 普通话语料上，首轮和复测共 2,200 次任务，比较原系统和两种目标说话人识别模型。后续两轮各 1,800 次任务，测试按需分离复核的效果。项目录音另做两批回放，比较语音分离前后的转写。
+以桌面语音助手收到旁人语音的记录为起点，先固定混音、更换注册人，再用同一批目标句比较合成噪声和旁人说话的影响。报告给出五种方法的目标字错率、误输出率和推理耗时，并在项目录音上检查分离前后的转写稳定性。
+
+[研究报告 PDF](voiceprint/figures/report.pdf) · [论文插图 PDF 与 SVG](voiceprint/data/figures.zip) · [干扰实验的 1,800 条记录](voiceprint/data/interference.csv)
 
 [实验说明与代码](voiceprint/methods/) · [实验包](voiceprint/data/experiments.zip) · [公开试听素材来源](voiceprint/assets/NOTICE.txt)
